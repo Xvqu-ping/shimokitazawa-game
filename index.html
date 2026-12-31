@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>下北澤・淺草寺（測試版）</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-subtle: #f8fafc;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --navy: #0f172a;
+    --navy-hover: #1e293b;
+    --text: #0f172a;
+    --text-body: #334155;
+    --muted: #64748b;
+    --amber-bg: #fef3c7;
+    --amber-soft: #fffbeb;
+    --amber-border: #fde68a;
+    --amber-text: #92400e;
+    --green-bg: #ecfdf5;
+    --green-border: #a7f3d0;
+    --green-text: #047857;
+    --red-bg: #fee2e2;
+    --red-border: #fecaca;
+    --red-text: #b91c1c;
+    --blue-bg: #eff6ff;
+    --blue-border: #bfdbfe;
+    --blue-text: #1d4ed8;
+    --purple-bg: #faf5ff;
+    --purple-border: #e9d5ff;
+    --purple-text: #7e22ce;
+    --indigo-text: #3730a3;
+    --py-bg: #efe6c8;
+    --py-border: #d6cba8;
+    --py-text: #78350f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-body);
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.87rem;
+    transition: all 0.14s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  button:hover:not(:disabled) { background: var(--surface-subtle); border-color: var(--border-strong); }
+  button:active:not(:disabled) { transform: scale(0.98); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; background: #f1f5f9; color: #94a3b8; }
+  button.primary { background: var(--navy); color: #ffffff; border-color: var(--navy); }
+  button.primary:hover:not(:disabled) { background: var(--navy-hover); }
+  button.amber { background: #d97706; color: #fff; border-color: #d97706; }
+  button.amber:hover:not(:disabled) { background: #b45309; }
+  button.purple { background: #7e22ce; color: #fff; border-color: #7e22ce; }
+  button.purple:hover:not(:disabled) { background: #6b21a8; }
+  button.success { background: #059669; color: #ffffff; border-color: #059669; }
+  button.success:hover:not(:disabled) { background: #047857; }
+  button.danger { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+  button.danger:hover:not(:disabled) { background: #b91c1c; }
+  button.pill { border-radius: 999px; padding: 6px 14px; font-size: 0.83rem; }
+  button.sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 8px; }
+
+  /* Header Shell */
+  .top-shell {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .top-inner { max-width: 1160px; margin: 0 auto; padding: 14px 20px 12px; }
+  .header-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .brand-title-line { display: flex; align-items: center; gap: 8px; }
+  .brand-title-line h1 { margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text); }
+  .beta-badge { background: var(--amber-bg); color: var(--amber-text); font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .brand-meta {
+    font-size: 0.8rem; color: var(--muted); margin-top: 4px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-variant-numeric: tabular-nums;
+  }
+  .season-dot { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; }
+  .season-春 { background: #fce7f3; color: #be185d; }
+  .season-夏 { background: #fee2e2; color: #b91c1c; }
+  .season-秋 { background: #ffedd5; color: #c2410c; }
+  .season-冬 { background: #e0f2fe; color: #0369a1; }
+
+  .status-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .mini-pill {
+    font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .mini-pill.green { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); }
+  .mini-pill.amber { background: var(--amber-bg); color: var(--amber-text); border: 1px solid var(--amber-border); }
+  .mini-pill.red { background: var(--red-bg); color: var(--red-text); border: 1px solid var(--red-border); }
+  .mini-pill.blue { background: var(--blue-bg); color: var(--blue-text); border: 1px solid var(--blue-border); }
+  .mini-pill.purple { background: var(--purple-bg); color: var(--purple-text); border: 1px solid var(--purple-border); }
+  .mini-pill.slate { background: var(--surface-subtle); color: var(--text-body); border: 1px solid var(--border); }
+
+  .hud-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .hud-pill {
+    border-radius: 999px; padding: 6px 13px; font-size: 0.85rem; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums;
+  }
+  .hud-pill.veggie { background: var(--amber-bg); color: var(--amber-text); border: 1px solid var(--amber-border); }
+  .hud-pill.crystal { background: var(--purple-bg); color: var(--purple-text); border: 1px solid var(--purple-border); }
+  .hud-pill.satiety { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); }
+  .hud-pill.satiety.low { background: var(--red-bg); color: var(--red-text); border: 1px solid var(--red-border); }
+
+  .nav-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f5f9; }
+  .nav-tab {
+    border-radius: 999px; padding: 7px 15px; font-size: 0.85rem; font-weight: 600;
+    background: var(--surface-subtle); color: var(--text-body); border: 1px solid var(--border);
+  }
+  .nav-tab:hover:not(:disabled) { background: #e2e8f0; color: var(--text); }
+  .nav-tab.active { background: var(--navy); color: #ffffff; border-color: var(--navy); }
+  .nav-tab:disabled { background: #f8fafc; color: #94a3b8; border-color: #e2e8f0; opacity: 0.85; }
+  .badge-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; display: inline-block; }
+
+  main { flex: 1; max-width: 1160px; width: 100%; margin: 0 auto; padding: 22px 20px 44px; }
+  .grid-pasture { display: grid; grid-template-columns: 1.12fr 1fr; gap: 20px; align-items: start; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  @media (max-width: 860px) { .grid-pasture { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .card-box { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; }
+  .card-banner {
+    background: linear-gradient(135deg, #fffbeb, #fef3c7);
+    border: 1px solid var(--amber-border);
+    border-radius: 16px; padding: 18px 20px; margin-bottom: 18px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .card h2 { margin: 0 0 6px 0; font-size: 1.1rem; font-weight: 800; color: var(--text); }
+  .card h3 { margin: 0 0 6px 0; font-size: 0.98rem; font-weight: 700; color: var(--text); }
+  .muted { color: var(--muted); font-size: 0.84rem; line-height: 1.55; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+  /* Pasture Stat Cards */
+  .mini-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .mini-stat { border-radius: 12px; padding: 14px; border: 1px solid var(--border); }
+  .mini-stat.amber { background: var(--amber-soft); border-color: var(--amber-border); }
+  .mini-stat.green { background: var(--green-bg); border-color: var(--green-border); }
+  .mini-stat .label { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+  .mini-stat .val { font-size: 1.4rem; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .mini-stat.amber .val { color: var(--amber-text); }
+  .mini-stat.green .val { color: var(--green-text); }
+
+  .tier-row {
+    background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.85rem; margin-bottom: 8px;
+  }
+  .tier-row:last-child { margin-bottom: 0; }
+
+  /* Piano Tiles */
+  .tiles-shell { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--surface-subtle); margin: 14px 0; user-select: none; }
+  .tiles-bar { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-bottom: 1px solid var(--border); padding: 8px 10px; text-align: center; }
+  .tiles-bar .k { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+  .tiles-bar .v { font-size: 1.12rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+  .tiles-board { position: relative; display: grid; grid-template-rows: repeat(5, 1fr); height: 350px; background: #f8fafc; }
+  .tile-row { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid #e2e8f0; }
+  .tile-row:last-child { border-bottom: none; background: #fffbeb; }
+  .tile-cell { border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: background 0.08s; }
+  .tile-cell:last-child { border-right: none; }
+  .tile-cell.target { background: var(--py-bg); box-shadow: inset 0 0 0 2px var(--py-border); color: var(--py-text); }
+  .tile-row.bottom-row .tile-cell.target { background: linear-gradient(145deg, #f59e0b, #d97706); box-shadow: inset 0 0 0 2px #fef3c7; color: #ffffff; }
+  .tile-cell.target .py-txt { font-size: 1.25rem; font-weight: 900; }
+  .tile-cell.target .py-sub { font-size: 0.68rem; font-weight: 700; opacity: 0.85; }
+  .tile-cell.wrong-flash { background: #fca5a5 !important; }
+  .tiles-keys { display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; border-top: 1px solid var(--border); }
+  .tiles-key { padding: 8px 0; text-align: center; font-weight: 800; font-size: 0.88rem; color: var(--muted); border-right: 1px solid var(--border); cursor: pointer; }
+  .tiles-key:last-child { border-right: none; }
+  .tiles-key:hover { background: var(--surface-subtle); color: var(--navy); }
+  .board-overlay { position: absolute; inset: 0; background: rgba(255,255,255,0.9); backdrop-filter: blur(4px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; z-index: 10; text-align: center; padding: 16px; }
+
+  /* Progress Bars */
+  .prog-wrap { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--navy); transition: width 0.2s; }
+  .prog-fill.green { background: #10b981; }
+  .prog-fill.red { background: #ef4444; }
+  .prog-fill.stench { background: linear-gradient(90deg, #84cc16, #eab308, #ef4444); }
+
+  /* Journey & Battle */
+  .subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .subtabs button.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .rarity-badge { font-size: 0.72rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; color: #fff; }
+  .rb-稀有 { background: #3b82f6; }
+  .rb-超稀有 { background: #16a34a; }
+  .rb-傳奇 { background: #eab308; color: #111; }
+  .rb-神話 { background: #9333ea; }
+  .rb-史詩 { background: #dc2626; }
+  .rb-粉 { background: #ec4899; }
+
+  .stat-row {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 10px 12px; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .battle-stage {
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+    border: 1px solid var(--border-strong); border-radius: 16px; padding: 18px;
+  }
+  .unit-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 14px 0; }
+  .unit-card {
+    background: #ffffff; border: 2px solid var(--border); border-radius: 14px; padding: 12px 14px;
+    min-width: 175px; flex: 1; max-width: 240px; cursor: pointer; transition: all 0.14s;
+  }
+  .unit-card.selected { border-color: var(--navy); box-shadow: 0 6px 16px rgba(15,23,42,0.1); transform: translateY(-2px); }
+  .unit-card.dead { opacity: 0.4; filter: grayscale(1); cursor: not-allowed; }
+  .focused-panel {
+    display: grid; grid-template-columns: 240px 1fr; gap: 16px; align-items: stretch;
+    background: #ffffff; border: 2px solid var(--navy); border-radius: 16px; padding: 16px; margin-top: 14px;
+  }
+  @media (max-width: 720px) { .focused-panel { grid-template-columns: 1fr; } }
+  .skill-btn {
+    flex-direction: column; align-items: flex-start; text-align: left; padding: 12px 14px;
+    background: var(--surface-subtle); border: 1px solid var(--border-strong); border-radius: 12px; width: 100%;
+  }
+  .skill-btn:hover:not(:disabled) { border-color: var(--navy); background: #fff; }
+  .battle-log {
+    background: #ffffff; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    height: 130px; overflow-y: auto; font-size: 0.82rem; line-height: 1.55; color: var(--text-body); margin-top: 14px;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  }
+  .modal {
+    background: #ffffff; border-radius: 16px; max-width: 580px; width: 100%; overflow: hidden;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25); max-height: 88vh; display: flex; flex-direction: column;
+  }
+  .modal-head { background: var(--navy); color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+  .modal-head h3 { margin: 0; font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .modal-close-btn { background: rgba(255,255,255,0.14); color: #f1f5f9; border: none; border-radius: 999px; padding: 4px 12px; font-size: 0.78rem; font-weight: 600; }
+  .modal-close-btn:hover { background: rgba(255,255,255,0.25); }
+  .modal-body { padding: 20px 24px 22px; overflow-y: auto; color: var(--text-body); font-size: 0.9rem; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="top-shell">
+  <div class="top-inner">
+    <div class="header-row">
+      <div>
+        <div class="brand-title-line">
+          <span style="font-size:1.3rem;">⛩️</span>
+          <h1>下北澤・淺草寺</h1>
+          <span class="beta-badge">測試版</span>
+        </div>
+        <div class="brand-meta" id="calendarMeta"></div>
+        <div class="status-pills" id="statusPills"></div>
+      </div>
+      <div class="hud-right" id="hudRight"></div>
+    </div>
+    <div class="nav-strip" id="mainNav"></div>
+  </div>
+</div>
+
+<main id="mainContent"></main>
+<div id="modalRoot"></div>
+
+<script>
+// ==================== SEASON & WEATHER SYSTEM ====================
+const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+const SEASONS = {
+  '春': { icon: '🌸', name: '春', desc: '萬物復甦：每次雷普有 25% 機率額外獲得 +1 牧草經驗。' },
+  '夏': { icon: '☀️', name: '夏', desc: '盛夏惡臭：蔬菜棒收益 +10%，飽食度消耗速度 +10%。' },
+  '秋': { icon: '🍁', name: '秋', desc: '豐收之秋：淺草超市全品項享有 9 折優惠（可與青青草擇優）。' },
+  '冬': { icon: '❄️', name: '冬', desc: '寒冬靜謐：飽食度消耗減緩 15%，征途戰鬥初始惡臭抗性提升。' }
+};
+const WEATHERS = [
+  { id: 'sunny', icon: '☀️', name: '大晴天', vegMult: 1.0, satMult: 1.0, desc: '風和日麗的下北澤。' },
+  { id: 'cloudy', icon: '⛅', name: '多雲', vegMult: 1.0, satMult: 0.95, desc: '微涼舒適，飢餓略慢 5%。' },
+  { id: 'rain', icon: '🌧️', name: '雷雨', vegMult: 1.05, satMult: 1.0, desc: '雨中雷普更有節奏，蔬菜棒 +5%。' },
+  { id: 'fog', icon: '🌫️', name: '惡臭濃霧', vegMult: 1.15, satMult: 1.1, desc: '空氣充滿野獸氣息，蔬菜棒 +15%，飢餓 +10%。' },
+  { id: 'rainbow', icon: '🌈', name: '奇蹟彩虹', vegMult: 1.25, satMult: 0.85, desc: '幸運日！蔬菜棒 +25%，飢餓 -15%。' }
+];
+
+function getCalendarInfo(totalMins) {
+  // Starts 114514年 8/10 (週五) 00:00 (Day of year: Jan(31)+Feb(28)+Mar(31)+Apr(30)+May(31)+Jun(30)+Jul(31)+9 = 221)
+  const startDayOfYear = 221;
+  const elapsedDays = Math.floor(totalMins / 1440);
+  const minsOfDay = totalMins % 1440;
+  const hh = String(Math.floor(minsOfDay / 60)).padStart(2, '0');
+  const mm = String(minsOfDay % 60).padStart(2, '0');
+  const totalDayIdx = startDayOfYear + elapsedDays;
+  const year = 114514 + Math.floor(totalDayIdx / 365);
+  let doy = totalDayIdx % 365;
+  let month = 1;
+  for (let i = 0; i < 12; i++) {
+    if (doy < MONTH_DAYS[i]) { month = i + 1; break; }
+    doy -= MONTH_DAYS[i];
+  }
+  const day = doy + 1;
+  const weekday = WEEKDAYS[(5 + elapsedDays) % 7]; // 8/10 is Friday (5)
+  const seasonKey = (month >= 3 && month <= 5) ? '春' : (month >= 6 && month <= 8) ? '夏' : (month >= 9 && month <= 11) ? '秋' : '冬';
+  const weather = WEATHERS[(elapsedDays * 7 + month * 3) % WEATHERS.length];
+  const weekNum = Math.floor(elapsedDays / 7);
+  return { year, month, day, weekday, hh, mm, seasonKey, season: SEASONS[seasonKey], weather, weekNum, elapsedDays };
+}
+
+// ==================== HERO & WEAPON & STAGE DATA ====================
+const STAT_CAPS = { atk: 5000, hp: 35000, def: 3000, crit: 100, critDmg: 350 };
+const STAT_STEP_PRE = { atk: 100, hp: 1000, def: 100, crit: 2, critDmg: 5 };
+const STAT_STEP_POST = { atk: 100, hp: 1000, def: 100, crit: 0, critDmg: 10 };
+const SEED_BONUS = { atk: 1000, hp: 10000, def: 1000, critDmg: 100 };
+
+const HERO_TEMPLATES = {
+  '黃建國': {
+    name: '黃建國', rarity: '傳奇', limited: false, stenchImmune: false, avatar: '💻',
+    base: { atk: 755, hp: 4367, def: 488, crit: 15, critDmg: 150 },
+    s1: { name: 'grasshopper', desc: '單體88%攻擊力傷害(+1:+12%, +4:+5%, +5:+10%)。自身有「寸止」追加擊打1次；敵方HP<50%(+2:<65%)追加「蘿莉即是正義！」；敵方暈眩時增傷15%(+3:+15%)。', maxLv: 5 },
+    s2: { name: '寸止大法師（被動）', desc: '我方疊加惡臭值時解除我方全體1個負面效果(每回合1次，四命不限次)並賦予自身「寸止」(2回合，+1:+1回合，減傷10%/+2:20%)。受擊疊加「千恋*万花」(每層貫穿20%防禦)。', maxLv: 2 },
+    s3: { name: '資訊電神的實力證明', cd: 4, desc: '全體115%攻擊力傷害(+1:+15%，一命+100%)，45%機率暈眩1回合(+3:+15%，+2:冷卻-1)。有「寸止」時追加「蘿莉即是正義！」(攻提20%後打最低HP敵人156%ATK+14%HP，二命改為全體178%ATK+22%HP+60%暈眩)。', maxLv: 3 },
+    constellations: ['一命：「資訊電神的實力證明」傷害量+100%', '二命：「蘿莉即是正義！」改為全體178%ATK+22%HP並60%暈眩', '三命：「千恋*万花」上限20層，每層+5%傷害且75%不移除', '四命：「寸止大法師」解除負面不限次數，且自身攻擊後移除1點惡臭值']
+  },
+  '黃有為': { name: '黃有為', rarity: '稀有', limited: false, stenchImmune: false, avatar: '🛡️', base: { atk: 620, hp: 4800, def: 520, crit: 12, critDmg: 150 }, s1: { name: '有為重擊', desc: '單體100%攻擊力傷害，每級+10%。', maxLv: 5 }, s2: { name: '堅韌護體（被動）', desc: '自身防禦力提升15%(每級+5%)，四命獲得惡臭免疫。', maxLv: 3 }, s3: { name: '下北澤咆哮', cd: 3, desc: '全體125%攻擊力傷害並附加敵方防禦下降。', maxLv: 3 }, constellations: ['一命：ATK+15%', '二命：S3冷卻-1', '三命：HP+20%', '四命：獲得「惡臭免疫」特性'] },
+  '黃戎': { name: '黃戎', rarity: '超稀有', limited: false, stenchImmune: false, avatar: '⚔️', base: { atk: 710, hp: 4100, def: 440, crit: 18, critDmg: 160 }, s1: { name: '戎之突刺', desc: '單體105%傷害，每級+12%。', maxLv: 5 }, s2: { name: '疾風步（被動）', desc: '自身爆擊率+10%(每級+5%)。', maxLv: 3 }, s3: { name: '狂風連斬', cd: 4, desc: '單體220%高爆發傷害。', maxLv: 3 }, constellations: ['一命：爆傷+30%', '二命：S1傷害+25%', '三命：S3冷卻-1', '四命：攻擊後回復8%最大HP'] },
+  '黃絲芭蔻': { name: '黃絲芭蔻', rarity: '超稀有', limited: false, stenchImmune: false, avatar: '✨', base: { atk: 690, hp: 4200, def: 450, crit: 15, critDmg: 155 }, s1: { name: '絲芭連擊', desc: '單體95%傷害，30%機率移除0.5點惡臭值。', maxLv: 5 }, s2: { name: '惡臭淨化（被動）', desc: '我方回合結束時移除0.5點惡臭值(二命獲得惡臭免疫)。', maxLv: 3 }, s3: { name: '聖光洗禮', cd: 4, desc: '回復我方全體25%最大生命並移除1.5點惡臭值。', maxLv: 3 }, constellations: ['一命：治療量+20%', '二命：獲得「惡臭免疫」特性', '三命：S3冷卻-1', '四命：全隊ATK+15%'] },
+  '林品宏': { name: '林品宏', rarity: '稀有', limited: false, stenchImmune: false, avatar: '🥊', base: { atk: 640, hp: 4600, def: 500, crit: 10, critDmg: 150 }, s1: { name: '品宏鐵拳', desc: '單體100%傷害，20%機率暈眩。', maxLv: 5 }, s2: { name: '鐵壁（被動）', desc: '自身減傷15%(每級+5%)。', maxLv: 3 }, s3: { name: '大地粉碎', cd: 4, desc: '全體110%傷害並35%機率暈眩。', maxLv: 3 }, constellations: ['一命：DEF+20%', '二命：暈眩機率+20%', '三命：HP+25%', '四命：受擊反彈20%傷害'] },
+  '林馨妍': { name: '林馨妍', rarity: '超稀有', limited: false, stenchImmune: false, avatar: '🔮', base: { atk: 730, hp: 3900, def: 410, crit: 20, critDmg: 165 }, s1: { name: '馨妍魔彈', desc: '單體105%傷害，無視15%防禦。', maxLv: 5 }, s2: { name: '魔力增幅（被動）', desc: '技能傷害+15%(每級+5%)。', maxLv: 3 }, s3: { name: '星辰墜落', cd: 4, desc: '全體145%攻擊力傷害。', maxLv: 3 }, constellations: ['一命：ATK+20%', '二命：S3傷害+35%', '三命：爆擊率+15%', '四命：無視防禦+30%'] },
+  '蘇季真': { name: '蘇季真', rarity: '稀有', limited: false, stenchImmune: false, avatar: '🗡️', base: { atk: 650, hp: 4400, def: 470, crit: 14, critDmg: 150 }, s1: { name: '季真斬', desc: '單體100%傷害，自身獲得1回合攻擊力提升。', maxLv: 5 }, s2: { name: '專注（被動）', desc: '攻擊力+12%(每級+5%)。', maxLv: 3 }, s3: { name: '破曉一擊', cd: 3, desc: '單體200%傷害。', maxLv: 3 }, constellations: ['一命：ATK+15%', '二命：S3傷害+40%', '三命：爆傷+25%', '四命：S3冷卻-1'] },
+  '阿強': { name: '阿強', rarity: '稀有', limited: false, stenchImmune: true, avatar: '🦍', base: { atk: 680, hp: 5100, def: 560, crit: 10, critDmg: 150 }, s1: { name: '阿強衝撞', desc: '單體90%ATK + 40%DEF傷害。', maxLv: 5 }, s2: { name: '野獸直覺（被動）', desc: '天生擁有「惡臭免疫」特性，不受惡臭值減益影響。', maxLv: 3 }, s3: { name: '絕對防線', cd: 4, desc: '全體100%傷害並賦予我方全體2回合護盾減傷。', maxLv: 3 }, constellations: ['一命：HP+20%', '二命：DEF+25%', '三命：S3冷卻-1', '四命：全隊防禦+20%'] },
+  '酷梓川豪': { name: '酷梓川豪', rarity: '傳奇', limited: false, stenchImmune: false, avatar: '⚡', base: { atk: 780, hp: 4000, def: 430, crit: 22, critDmg: 170 }, s1: { name: '川豪閃電', desc: '單體110%傷害，爆擊時額外+20%傷害。', maxLv: 5 }, s2: { name: '雷鳴之軀（被動）', desc: '爆擊傷害+25%(每級+10%)。', maxLv: 3 }, s3: { name: '天雷滅世', cd: 4, desc: '全體160%傷害，40%機率暈眩。', maxLv: 3 }, constellations: ['一命：爆率+15%', '二命：S3傷害+40%', '三命：暈眩+20%', '四命：無視防禦40%'] },
+  '克莉絲媂娜': { name: '克莉絲媂娜', rarity: '傳奇', limited: false, stenchImmune: false, avatar: '🌹', base: { atk: 740, hp: 4200, def: 460, crit: 16, critDmg: 160 }, s1: { name: '玫瑰刺擊', desc: '單體105%傷害並回復自身10%HP。', maxLv: 5 }, s2: { name: '優雅姿態（被動）', desc: '每回合開始回復全隊6%HP。', maxLv: 3 }, s3: { name: '猩紅盛宴', cd: 4, desc: '全體140%傷害並回復全隊22%HP與移除1惡臭。', maxLv: 3 }, constellations: ['一命：治療+25%', '二命：ATK+20%', '三命：S3冷卻-1', '四命：每次行動移除0.5惡臭'] },
+  '泳裝黃絲芭蔻': { name: '泳裝黃絲芭蔻', rarity: '神話', limited: true, stenchImmune: true, avatar: '🏖️', base: { atk: 840, hp: 4500, def: 480, crit: 22, critDmg: 180 }, s1: { name: '水槍連射', desc: '單體125%傷害，50%機率移除1點惡臭值。', maxLv: 5 }, s2: { name: '盛夏祝福（被動）', desc: '天生「惡臭免疫」，我方全隊攻擊力+15%。', maxLv: 4 }, s3: { name: '海嘯狂歡', cd: 3, desc: '全體185%傷害，回復全隊30%HP並移除2點惡臭值。', maxLv: 3 }, constellations: ['一命：S3傷害+50%', '二命：全隊爆傷+30%', '三命：S3冷卻-1', '四命：每次行動必移除1點惡臭值'] },
+  '女僕克莉絲媂娜': { name: '女僕克莉絲媂娜', rarity: '史詩', limited: true, stenchImmune: false, avatar: '🎀', base: { atk: 880, hp: 4300, def: 460, crit: 25, critDmg: 190 }, s1: { name: '美味蛋包飯', desc: '單體135%傷害並賦予自身攻擊力提升(1回合)。', maxLv: 5 }, s2: { name: '女僕的執念（被動）', desc: '爆擊傷害+40%，無視敵方防禦25%。', maxLv: 4 }, s3: { name: '主人的懲罰', cd: 4, desc: '全體215%毀滅性傷害並70%機率暈眩(1回合)。', maxLv: 3 }, constellations: ['一命：S3傷害+60%', '二命：爆率+20%', '三命：S3冷卻-1', '四命：獲得惡臭免疫且傷害+35%'] }
+};
+const STANDARD_POOL = Object.keys(HERO_TEMPLATES).filter(k => !HERO_TEMPLATES[k].limited);
+const LIMITED_POOL = Object.keys(HERO_TEMPLATES).filter(k => HERO_TEMPLATES[k].limited);
+
+// Weapons (5 common, 10 unique, 2 exclusive limited)
+const COMMON_WEAPONS = [
+  { name: '強者的引力氣場', type: '通用', rarity: '超稀有', owner: null },
+  { name: '強者的鋒芒利刃', type: '通用', rarity: '超稀有', owner: null },
+  { name: '強者的詛咒咒具', type: '通用', rarity: '超稀有', owner: null },
+  { name: '強者的謎之祝福', type: '通用', rarity: '超稀有', owner: null },
+  { name: '強者的硬挺盾牌', type: '通用', rarity: '超稀有', owner: null }
+];
+const UNIQUE_WEAPONS = [
+  { name: '羅布勒斯大學錄取憑證', type: '獨特', rarity: '傳奇', owner: '黃建國' },
+  { name: '有為之盾', type: '獨特', rarity: '傳奇', owner: '黃有為' },
+  { name: '疾風雙刃', type: '獨特', rarity: '傳奇', owner: '黃戎' },
+  { name: '聖潔法杖', type: '獨特', rarity: '傳奇', owner: '黃絲芭蔻' },
+  { name: '破岩指虎', type: '獨特', rarity: '傳奇', owner: '林品宏' },
+  { name: '星辰魔導書', type: '獨特', rarity: '傳奇', owner: '林馨妍' },
+  { name: '破曉長刀', type: '獨特', rarity: '傳奇', owner: '蘇季真' },
+  { name: '野獸護腕', type: '獨特', rarity: '傳奇', owner: '阿強' },
+  { name: '雷鳴核心', type: '獨特', rarity: '傳奇', owner: '酷梓川豪' },
+  { name: '猩紅玫瑰細劍', type: '獨特', rarity: '傳奇', owner: '克莉絲媂娜' }
+];
+const EXCLUSIVE_WEAPONS = {
+  '泳裝黃絲芭蔻': { name: '盛夏高壓水槍・改', type: '專屬獨特', rarity: '神話', owner: '泳裝黃絲芭蔻' },
+  '女僕克莉絲媂娜': { name: '女僕的愛心平底鍋', type: '專屬獨特', rarity: '史詩', owner: '女僕克莉絲媂娜' }
+};
+
+const AFFIX_SPECS = [
+  { k: 'atkFlat', label: '攻擊力白值', mainInit: 450, mainMax: 900, subMin: 233, subMax: 246, subJump: 116, pct: false },
+  { k: 'defFlat', label: '防禦力白值', mainInit: 300, mainMax: 600, subMin: 227, subMax: 238, subJump: 40, pct: false },
+  { k: 'hpFlat', label: '生命力白值', mainInit: 1800, mainMax: 2700, subMin: 1155, subMax: 2114, subJump: 315, pct: false },
+  { k: 'critDmg', label: '暴擊傷害', mainInit: 6, mainMax: 60, subMin: 4, subMax: 7, subJump: 3, pct: true },
+  { k: 'atkPct', label: '攻擊力%', mainInit: 6, mainMax: 60, subMin: 4, subMax: 8, subJump: 3, pct: true },
+  { k: 'defPct', label: '防禦力%', mainInit: 6, mainMax: 60, subMin: 4, subMax: 8, subJump: 3, pct: true },
+  { k: 'hpPct', label: '生命力%', mainInit: 6, mainMax: 60, subMin: 4, subMax: 8, subJump: 3, pct: true }
+];
+
+const STAGES = [
+  {
+    id: '1-1', name: '1-1 下北澤街頭', mult: 1.0,
+    waves: [
+      [{ name: '異變的PY獸', hp: 1600, atk: 240, def: 90, cd: 3 }, { name: '異變的PY獸', hp: 1600, atk: 240, def: 90, cd: 3 }, { name: '異變的PY獸', hp: 1600, atk: 240, def: 90, cd: 4 }, { name: '異變的PY獸', hp: 1600, atk: 240, def: 90, cd: 4 }],
+      [{ name: '狂亂的菊花', hp: 2800, atk: 340, def: 140, cd: 3, aoe: true }, { name: '狂亂的菊花', hp: 2800, atk: 340, def: 140, cd: 3, aoe: true }],
+      [{ name: '我修院 (Boss)', hp: 6200, atk: 500, def: 200, cd: 3, boss: true, aoe: true }, { name: '異變的PY獸', hp: 2000, atk: 280, def: 100, cd: 3 }, { name: '異變的PY獸', hp: 2000, atk: 280, def: 100, cd: 4 }]
+    ]
+  },
+  { id: '1-5', name: '1-5 惡臭巷弄', mult: 1.5, waves: [[{ name: '頂級楚男', hp: 4200, atk: 480, def: 180, cd: 3 }, { name: '異變的PY獸', hp: 3200, atk: 360, def: 140, cd: 3 }], [{ name: '阿斯莫德 (Boss)', hp: 11500, atk: 740, def: 280, cd: 3, boss: true, aoe: true }]] },
+  { id: '2-5', name: '2-5 會員制餐廳', mult: 2.2, waves: [[{ name: 'KBS三人組', hp: 6800, atk: 650, def: 240, cd: 3, aoe: true }, { name: '墮落的天屎', hp: 5200, atk: 580, def: 200, cd: 3 }], [{ name: '佐々木淳平 (Boss)', hp: 19000, atk: 1000, def: 360, cd: 3, boss: true }]] },
+  { id: '5-5', name: '5-5 野獸礦坑深處', mult: 3.5, waves: [[{ name: '狂亂的菊花', hp: 9000, atk: 880, def: 320, cd: 3, aoe: true }, { name: '頂級楚男', hp: 9500, atk: 920, def: 340, cd: 2 }], [{ name: 'YJSNPI (野獣先輩)', hp: 36000, atk: 1450, def: 500, cd: 3, boss: true, aoe: true }]] },
+  { id: '6-3', name: '6-3 機動艦隊甲板', mult: 4.5, waves: [[{ name: 'KBS三人組', hp: 13000, atk: 1150, def: 420, cd: 2, aoe: true }], [{ name: 'GO (豪) (Boss)', hp: 52000, atk: 1850, def: 620, cd: 2, boss: true }]] },
+  { id: '6-5', name: '6-5 淫夢之父王座', mult: 6.0, waves: [[{ name: '墮落的天屎', hp: 16000, atk: 1350, def: 480, cd: 2 }, { name: '狂亂的菊花', hp: 15000, atk: 1300, def: 460, cd: 2, aoe: true }], [{ name: '伊藤文學 (淫夢之父)', hp: 95000, atk: 2400, def: 850, cd: 2, boss: true, aoe: true }]] }
+];
+
+const ACHIEVEMENTS = [
+  { id: 'pull_10', title: '招募10次', check: s => s.stats.totalPulls >= 10, rewardText: '蔬菜棒×500、身才晶液×120', give: s => { s.veggies += 500; s.items['身才晶液'] += 120; } },
+  { id: 'pull_20', title: '招募20次', check: s => s.stats.totalPulls >= 20, rewardText: '蔬菜棒×1000、聖水×5', give: s => { s.veggies += 1000; s.items['聖水'] += 5; } },
+  { id: 'pull_50', title: '招募50次', check: s => s.stats.totalPulls >= 50, rewardText: '蔬菜棒×1500、解放種子×6', give: s => { s.veggies += 1500; s.items['解放種子'] += 6; } },
+  { id: 'pull_120', title: '招募120次', check: s => s.stats.totalPulls >= 120, rewardText: '隨機普池角色卷×1、身才晶液×600', give: s => { s.items['隨機普池角色卷'] += 1; s.items['身才晶液'] += 600; } },
+  { id: 'clear_1_1', title: '通過主線 1-1', check: s => s.clearedStages.includes('1-1'), rewardText: '蔬菜棒×700、身才晶液×600、聖水×5、解放種子×10', give: s => { s.veggies += 700; s.items['身才晶液'] += 600; s.items['聖水'] += 5; s.items['解放種子'] += 10; } },
+  { id: 'clear_1_5', title: '通過主線 1-5', check: s => s.clearedStages.includes('1-5'), rewardText: '蔬菜棒×1000、冷藏咖哩×30', give: s => { s.veggies += 1000; s.items['冷藏咖哩'] += 30; } },
+  { id: 'clear_2_5', title: '通過主線 2-5', check: s => s.clearedStages.includes('2-5'), rewardText: '蔬菜棒×1000、身才晶液×600', give: s => { s.veggies += 1000; s.items['身才晶液'] += 600; } },
+  { id: 'clear_5_5', title: '通過主線 5-5', check: s => s.clearedStages.includes('5-5'), rewardText: '蔬菜棒×1000、身才晶液×1200', give: s => { s.veggies += 1000; s.items['身才晶液'] += 1200; } },
+  { id: 'clear_6_3', title: '通過主線 6-3', check: s => s.clearedStages.includes('6-3'), rewardText: '蔬菜棒×1500、隨機普池角色卷×1', give: s => { s.veggies += 1500; s.items['隨機普池角色卷'] += 1; } },
+  { id: 'clear_6_5', title: '通過主線 6-5', check: s => s.clearedStages.includes('6-5'), rewardText: '究極の稀色彩菊×1', give: s => { s.items['究極の稀色彩菊'] += 1; } },
+  { id: 'upg_1', title: '升級1次任意角色能力值', check: s => s.stats.totalUpgrades >= 1, rewardText: '蔬菜棒×400、解放種子×1', give: s => { s.veggies += 400; s.items['解放種子'] += 1; } },
+  { id: 'upg_10', title: '升級10次任意角色能力值', check: s => s.stats.totalUpgrades >= 10, rewardText: '蔬菜棒×800', give: s => { s.veggies += 800; } }
+];
+
+// ==================== STATE (ZERO STARTING RESOURCES) ====================
+function createDefaultState() {
+  return {
+    introSeen: false,
+    gameMins: 0, // starts 114514/8/10 00:00 (Summer)
+    lastWeekReset: 0,
+    veggies: 0,
+    satiety: 100.0,
+    grassLevel: 1,
+    grassHits: 0,
+    activeTab: 'pasture',
+    journeySubtab: 'gacha',
+    keys: ['d', 'f', 'j', 'k'],
+    best20s: 0,
+    items: {
+      '冷藏咖哩': 0, '解放種子': 0, '聖水': 0, '吃不完的懲罰': 0, '身才晶液': 0, '盛放的菊花': 0,
+      '精緻醬料': 0, '肉芽孢子': 0, '精緻稠漿': 0, '究極の稀色彩菊': 0, '迎賓飲料（昏睡紅茶）': 0,
+      '牛奶布丁': 0, '終末兵器': 0, '隨機普池角色卷': 0, '隨機限定角色卷': 0
+    },
+    heroes: {},
+    weapons: [],
+    team: [],
+    clearedStages: [],
+    claimedAch: [],
+    pity: { stdHero: 0, limHero: 0, stdWep: 0, stdWepPickUsed: false, limWep: 0, limWepUsed: false },
+    freePrayUsed: false, // Free standard selector unlocked at 2級草!
+    buffs: { crazyGrassUntil: 0, straightGrassUntil: 0, greenGrassActive: false, sleepyUntil: 0, nauseaUntil: 0 },
+    cooldowns: {},
+    limits: { teaBought: false, pastaWeek: 0, puddingWeek: 0 },
+    bank: { hungerLv: 0, opUnlocked: false, node1: false, node2Enabled: false, node2Lv: 0, node3Enabled: false, node3RarityLv: 0, node3DropLv: 0, node4: false, finalEnabled: false, finalLv: 0 },
+    stats: { totalPulls: 0, totalUpgrades: 0 }
+  };
+}
+
+let state = loadState();
+if (!state.keys || state.keys.length !== 4) state.keys = ['d', 'f', 'j', 'k'];
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('shimokitazawa_rpg_v3');
+    if (raw) {
+      const p = JSON.parse(raw);
+      return Object.assign(createDefaultState(), p, {
+        items: Object.assign(createDefaultState().items, p.items || {}),
+        pity: Object.assign(createDefaultState().pity, p.pity || {}),
+        bank: Object.assign(createDefaultState().bank, p.bank || {})
+      });
+    }
+  } catch (e) {}
+  return createDefaultState();
+}
+function saveState() { localStorage.setItem('shimokitazawa_rpg_v3', JSON.stringify(state)); }
+
+function grantHero(name) {
+  if (!state.heroes[name]) {
+    state.heroes[name] = {
+      levelUps: { atk: 0, hp: 0, def: 0, crit: 0, critDmg: 0 },
+      seeds: { atk: 0, hp: 0, def: 0, critDmg: 0 },
+      skillLv: { s1: 1, s2: 1, s3: 1 },
+      constellation: 0, soul: 0, weaponId: null
+    };
+    if (state.team.length < 3 && !state.team.includes(name)) state.team.push(name);
+    return { isNew: true };
+  }
+  const h = state.heroes[name];
+  if (h.constellation + h.soul >= 4) {
+    state.veggies += 100000;
+    return { isNew: false, maxed: true };
+  }
+  h.soul += 1;
+  return { isNew: false, maxed: false };
+}
+
+function getStatLimits(name, stat) {
+  const t = HERO_TEMPLATES[name], h = state.heroes[name];
+  const baseVal = t.base[stat];
+  const stepPre = STAT_STEP_PRE[stat];
+  const preMaxLv = Math.floor((STAT_CAPS[stat] - baseVal) / stepPre);
+  const preMaxVal = baseVal + preMaxLv * stepPre;
+  const seedCnt = (h.seeds && h.seeds[stat]) || 0;
+  const postMaxLv = stat === 'crit' ? 0 : Math.floor((seedCnt * SEED_BONUS[stat]) / STAT_STEP_POST[stat]);
+  const curLv = h.levelUps[stat] || 0;
+  const totalMaxLv = preMaxLv + postMaxLv;
+  const isPost = curLv >= preMaxLv;
+  let curVal;
+  if (curLv <= preMaxLv) curVal = baseVal + curLv * stepPre;
+  else curVal = preMaxVal + (curLv - preMaxLv) * STAT_STEP_POST[stat];
+  const cost = isPost ? 5000 : Math.max(500, Math.round(1000 + (9000 * (curLv + 1)) / Math.max(1, preMaxLv)));
+  return { curVal, curLv, preMaxLv, totalMaxLv, isPost, cost, seedCnt };
+}
+
+function getHeroTotalStats(name) {
+  const t = HERO_TEMPLATES[name], h = state.heroes[name];
+  if (!t || !h) return { atk: 0, hp: 0, def: 0, crit: 0, critDmg: 150, stenchImmune: false };
+  let atk = getStatLimits(name, 'atk').curVal;
+  let hp = getStatLimits(name, 'hp').curVal;
+  let def = getStatLimits(name, 'def').curVal;
+  let crit = getStatLimits(name, 'crit').curVal;
+  let critDmg = getStatLimits(name, 'critDmg').curVal;
+  let atkPct = 0, hpPct = 0, defPct = 0;
+
+  if (h.weaponId) {
+    const w = state.weapons.find(x => x.id === h.weaponId);
+    if (w) {
+      const btMult = 1 + (w.breakthrough || 0) * 0.12;
+      const apply = (st) => {
+        const val = st.v * btMult;
+        if (st.k === 'atkFlat') atk += Math.round(val);
+        if (st.k === 'defFlat') def += Math.round(val);
+        if (st.k === 'hpFlat') hp += Math.round(val);
+        if (st.k === 'atkPct') atkPct += val;
+        if (st.k === 'defPct') defPct += val;
+        if (st.k === 'hpPct') hpPct += val;
+        if (st.k === 'critDmg') critDmg += Math.round(val);
+      };
+      apply(w.mainStat);
+      w.subStats.forEach(apply);
+    }
+  }
+  // Passive / Constellation stat boosts
+  if (name === '黃有為') { defPct += 15 + (h.skillLv.s2 - 1) * 5; if (h.constellation >= 1) atkPct += 15; if (h.constellation >= 3) hpPct += 20; }
+  if (name === '黃戎') { crit += 10 + (h.skillLv.s2 - 1) * 5; if (h.constellation >= 1) critDmg += 30; }
+  if (name === '酷梓川豪') { critDmg += 25 + (h.skillLv.s2 - 1) * 10; if (h.constellation >= 1) crit += 15; }
+  if (name === '女僕克莉絲媂娜') { critDmg += 40; if (h.constellation >= 2) crit += 20; }
+
+  atk = Math.round(atk * (1 + atkPct / 100));
+  hp = Math.round(hp * (1 + hpPct / 100));
+  def = Math.round(def * (1 + defPct / 100));
+  crit = Math.min(100, Math.round(crit));
+
+  const stenchImmune = t.stenchImmune ||
+    (name === '黃有為' && h.constellation >= 4) ||
+    (name === '黃絲芭蔻' && h.constellation >= 2) ||
+    (name === '女僕克莉絲媂娜' && h.constellation >= 4);
+
+  return { atk, hp, def, crit, critDmg, stenchImmune };
+}
+
+// ==================== WEB AUDIO ====================
+let audioCtx = null;
+function playTileSound(ok, step = 0) {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  if (ok) {
+    const notes = [261.6, 293.7, 329.6, 392.0, 440.0, 523.3];
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(notes[step % notes.length], now);
+    gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+  } else {
+    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(110, now);
+    gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+  }
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(now); osc.stop(now + 0.16);
+}
+
+// ==================== PIANO TILES (淺草牧場) ====================
+const tilesGame = {
+  mode: 'endless', active: false, finished: false,
+  rows: [0, 1, 2, 3, 1], score: 0, sessionEarned: 0,
+  hitTimestamps: [], timeLeft: 20.0, timerId: null, wrongCell: null
+};
+function initTileRows() { tilesGame.rows = Array.from({ length: 5 }, () => Math.floor(Math.random() * 4)); }
+initTileRows();
+
+function startTilesGame(mode) {
+  if (mode) tilesGame.mode = mode;
+  tilesGame.active = true; tilesGame.finished = false; tilesGame.score = 0; tilesGame.sessionEarned = 0;
+  tilesGame.hitTimestamps = []; tilesGame.timeLeft = 20.0; tilesGame.wrongCell = null;
+  initTileRows();
+  if (tilesGame.timerId) clearInterval(tilesGame.timerId);
+  if (tilesGame.mode === 'timed') {
+    tilesGame.timerId = setInterval(() => {
+      tilesGame.timeLeft = Math.max(0, +(tilesGame.timeLeft - 0.1).toFixed(1));
+      if (tilesGame.timeLeft <= 0) {
+        clearInterval(tilesGame.timerId); tilesGame.active = false; tilesGame.finished = true;
+        if (tilesGame.score > state.best20s) { state.best20s = tilesGame.score; saveState(); }
+      }
+      if (state.activeTab === 'pasture') renderMain();
+    }, 100);
+  }
+  renderMain();
+}
+
+function getCurrentCPS() {
+  const now = performance.now();
+  tilesGame.hitTimestamps = tilesGame.hitTimestamps.filter(t => now - t <= 1000);
+  return tilesGame.hitTimestamps.length;
+}
+
+function getPerHitVeggies() {
+  const now = Date.now(), cal = getCalendarInfo(state.gameMins);
+  const hitsCount = (state.buffs.crazyGrassUntil > now) ? 2 : 1;
+  const grassMult = 1 + (state.grassLevel - 1) * 0.02;
+  const straightMult = (state.buffs.straightGrassUntil > now) ? 1.2 : 1;
+  const sleepyMult = (state.buffs.sleepyUntil > now) ? 1.05 : 1;
+  const seasonMult = cal.seasonKey === '夏' ? 1.1 : 1.0;
+  const weatherMult = cal.weather.vegMult;
+  const satietyMult = state.satiety > 0 ? 1 : 0.5;
+  return Math.round(20 * hitsCount * grassMult * straightMult * sleepyMult * seasonMult * weatherMult * satietyMult);
+}
+
+function tapTileColumn(col) {
+  if (!tilesGame.active) {
+    if (!tilesGame.finished) startTilesGame();
+    else return;
+  }
+  if (col === tilesGame.rows[4]) {
+    playTileSound(true, tilesGame.score);
+    tilesGame.score += 1;
+    tilesGame.hitTimestamps.push(performance.now());
+    tilesGame.wrongCell = null;
+    tilesGame.rows.pop();
+    tilesGame.rows.unshift(Math.floor(Math.random() * 4));
+
+    const cal = getCalendarInfo(state.gameMins);
+    let hitsCount = (state.buffs.crazyGrassUntil > Date.now()) ? 2 : 1;
+    if (cal.seasonKey === '春' && Math.random() < 0.25) hitsCount += 1; // Spring bonus
+
+    let earned = getPerHitVeggies();
+    if (state.bank.finalEnabled && Math.random() < (0.01 + state.bank.finalLv * 0.02)) earned *= 2;
+    state.veggies += earned;
+    tilesGame.sessionEarned += earned;
+    state.grassHits += hitsCount;
+    const need = 10 + state.grassLevel * 5;
+    if (state.grassHits >= need) { state.grassHits -= need; state.grassLevel += 1; }
+    saveState(); renderHUD(); renderNav(); renderMain();
+  } else {
+    playTileSound(false);
+    tilesGame.wrongCell = col;
+    if (tilesGame.mode === 'timed') {
+      clearInterval(tilesGame.timerId); tilesGame.active = false; tilesGame.finished = true;
+      if (tilesGame.score > state.best20s) { state.best20s = tilesGame.score; saveState(); }
+    }
+    renderMain();
+    setTimeout(() => { tilesGame.wrongCell = null; if (state.activeTab === 'pasture') renderMain(); }, 200);
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  if (state.activeTab !== 'pasture') return;
+  if (document.getElementById('modalRoot').innerHTML.trim() !== '') return;
+  const idx = state.keys.indexOf(e.key.toLowerCase());
+  if (idx !== -1) { e.preventDefault(); tapTileColumn(idx); }
+});
+
+// ==================== GAME LOOP: SEASON, TIME & SATIETY ====================
+setInterval(() => {
+  state.gameMins += 15; // 15 in-game mins per 2 real seconds
+  const cal = getCalendarInfo(state.gameMins);
+  if (cal.weekNum > state.lastWeekReset) {
+    state.lastWeekReset = cal.weekNum;
+    state.limits.pastaWeek = 0;
+    state.limits.puddingWeek = 0;
+  }
+  const grassRed = Math.min(25, state.grassLevel * 0.1);
+  const bankRed = Math.min(10, state.bank.hungerLv);
+  const seasonSatMult = cal.seasonKey === '夏' ? 1.1 : cal.seasonKey === '冬' ? 0.85 : 1.0;
+  const decay = 0.25 * (1 - (grassRed + bankRed) / 100) * seasonSatMult * cal.weather.satMult;
+  if (state.satiety > 0) state.satiety = Math.max(0, +(state.satiety - decay).toFixed(1));
+  saveState();
+  renderHUD();
+}, 2000);
+
+// ==================== HEADER & NAV ====================
+function renderHUD() {
+  const now = Date.now(), cal = getCalendarInfo(state.gameMins);
+  document.getElementById('calendarMeta').innerHTML = `
+    <span>${cal.year}年 ${cal.month}/${cal.day} (${cal.weekday}) ${cal.hh}:${cal.mm}</span>
+    <span class="season-dot season-${cal.seasonKey}">${cal.season.icon} ${cal.season.name}</span>
+    <span title="${cal.weather.desc}">${cal.weather.icon} ${cal.weather.name}</span>
+  `;
+
+  const pills = [`<span class="mini-pill green">🌱 ${state.grassLevel} 級草</span>`];
+  if (state.satiety <= 0) pills.push(`<span class="mini-pill red">⚠️ 飢餓中 (收益減半)</span>`);
+  else pills.push(`<span class="mini-pill slate">✨ 飽食狀態良好</span>`);
+  if (state.buffs.crazyGrassUntil > now) pills.push(`<span class="mini-pill amber">風狂草 ${Math.ceil((state.buffs.crazyGrassUntil-now)/1000)}s</span>`);
+  if (state.buffs.straightGrassUntil > now) pills.push(`<span class="mini-pill amber">衣直草 ${Math.ceil((state.buffs.straightGrassUntil-now)/1000)}s</span>`);
+  if (state.buffs.greenGrassActive) pills.push(`<span class="mini-pill green">青青草 67折</span>`);
+  if (state.buffs.sleepyUntil > now) pills.push(`<span class="mini-pill purple">昏睡 ${Math.ceil((state.buffs.sleepyUntil-now)/1000)}s</span>`);
+  document.getElementById('statusPills').innerHTML = pills.join('');
+
+  document.getElementById('hudRight').innerHTML = `
+    <div class="hud-pill veggie">🥕 ${state.veggies.toLocaleString()}</div>
+    <div class="hud-pill crystal">💎 ${state.items['身才晶液']}</div>
+    <div class="hud-pill satiety ${state.satiety < 30 ? 'low' : ''}">🍖 ${state.satiety.toFixed(1)}%</div>
+    <button class="pill" onclick="showStoryModal()">📖 檔案</button>
+    <button class="primary pill" onclick="openSettingsModal()">⚙️ 設定/存檔</button>
+  `;
+}
+
+function renderNav() {
+  const hasFreePray = state.grassLevel >= 2 && !state.freePrayUsed;
+  const tabs = [
+    { id: 'pasture', label: '🌱 淺草牧場', req: 1 },
+    { id: 'market', label: '🛒 淺草超市', req: 1 },
+    { id: 'journey', label: '⚔️ 征途系統', req: 2, dot: hasFreePray },
+    { id: 'bank', label: '🏦 王道銀行', req: 5 },
+    { id: 'temple', label: '⛩️ 淺草寺', req: 10 },
+    { id: 'codex', label: '📖 物品圖鑑', req: 1 },
+    { id: 'ach', label: '🏆 成就', req: 1 }
+  ];
+  document.getElementById('mainNav').innerHTML = tabs.map(t => {
+    const locked = state.grassLevel < t.req;
+    return `<button class="nav-tab ${state.activeTab === t.id ? 'active' : ''}" ${locked ? 'disabled' : ''} onclick="switchTab('${t.id}')">
+      ${t.label}${t.dot ? ' <span class="badge-dot" title="可免費自選普池角色！"></span>' : ''}${locked ? ` 🔒 (${t.req}級草)` : ''}
+    </button>`;
+  }).join('');
+}
+
+function switchTab(id) {
+  if (tilesGame.timerId) { clearInterval(tilesGame.timerId); tilesGame.timerId = null; }
+  tilesGame.active = false;
+  state.activeTab = id;
+  saveState(); renderNav(); renderMain();
+}
+
+function renderMain() {
+  const root = document.getElementById('mainContent');
+  if (state.activeTab === 'pasture') renderPasture(root);
+  else if (state.activeTab === 'market') renderMarket(root);
+  else if (state.activeTab === 'journey') renderJourney(root);
+  else if (state.activeTab === 'bank') renderBank(root);
+  else if (state.activeTab === 'temple') renderTemple(root);
+  else if (state.activeTab === 'ach') renderAchievements(root);
+  else if (state.activeTab === 'codex') renderCodex(root);
+}
+
+// ==================== 淺草牧場 ====================
+function renderPasture(root) {
+  const need = 10 + state.grassLevel * 5, pct = Math.min(100, Math.round((state.grassHits / need) * 100));
+  const cps = getCurrentCPS(), cal = getCalendarInfo(state.gameMins);
+  const vegBonus = (state.grassLevel - 1) * 2;
+  const hungerRed = Math.min(25, state.grassLevel * 0.1).toFixed(1);
+
+  root.innerHTML = `
+    <div class="grid-pasture">
+      <div class="card">
+        <div style="text-align:center;">
+          <h2>🌱 淺草牧場・雷普 PY 獸</h2>
+          <div class="muted">從最底下那排點擊或按下 <b>${state.keys.map(k => k.toUpperCase()).join(' / ')}</b>，賺取蔬菜棒並升級牧草！</div>
+          <div style="display:flex; justify-content:center; gap:8px; margin-top:12px;">
+            <button class="pill ${tilesGame.mode === 'endless' ? 'primary' : ''}" onclick="startTilesGame('endless')">♾️ 無盡農資源</button>
+            <button class="pill ${tilesGame.mode === 'timed' ? 'primary' : ''}" onclick="startTilesGame('timed')">⏱️ 20秒挑戰</button>
+          </div>
+        </div>
+        <div class="tiles-shell">
+          <div class="tiles-bar">
+            <div><div class="k">得分</div><div class="v">${tilesGame.score}</div></div>
+            <div><div class="k">${tilesGame.mode === 'timed' ? '剩餘時間' : 'CPS'}</div><div class="v">${tilesGame.mode === 'timed' ? tilesGame.timeLeft.toFixed(1)+'s' : cps}</div></div>
+            <div><div class="k">20秒最佳</div><div class="v">${state.best20s}</div></div>
+          </div>
+          <div class="tiles-board">
+            ${tilesGame.rows.map((targetCol, rIdx) => `
+              <div class="tile-row ${rIdx === 4 ? 'bottom-row' : ''}">
+                ${[0, 1, 2, 3].map(cIdx => {
+                  const isTarget = cIdx === targetCol, isWrong = rIdx === 4 && tilesGame.wrongCell === cIdx;
+                  return `<div class="tile-cell ${isTarget ? 'target' : ''} ${isWrong ? 'wrong-flash' : ''}"
+                    onmousedown="${rIdx === 4 ? `tapTileColumn(${cIdx})` : ''}"
+                    ontouchstart="${rIdx === 4 ? `event.preventDefault();tapTileColumn(${cIdx})` : ''}">
+                    ${isTarget ? `<div class="py-txt">PY</div><div class="py-sub">${rIdx === 4 ? '點擊/按鍵' : 'PY獸'}</div>` : ''}
+                  </div>`;
+                }).join('')}
+              </div>
+            `).join('')}
+            ${(!tilesGame.active && tilesGame.finished) ? `
+              <div class="board-overlay">
+                <h2 style="margin:0;">⏱️ 挑戰結束！</h2>
+                <div class="muted">得分：<b>${tilesGame.score}</b> ｜ 獲得：🥕 <b>${tilesGame.sessionEarned.toLocaleString()}</b></div>
+                <button class="primary" onclick="startTilesGame('${tilesGame.mode}')">再撅一次</button>
+              </div>
+            ` : ''}
+          </div>
+          <div class="tiles-keys">
+            ${state.keys.map((k, i) => `<div class="tiles-key" onmousedown="tapTileColumn(${i})">${k.toUpperCase()}</div>`).join('')}
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:0.84rem; font-weight:700; margin-bottom:6px;">
+          <span>${state.grassLevel} 級草進度</span>
+          <span class="muted">${state.grassHits} / ${need}</span>
+        </div>
+        <div class="prog-wrap"><div class="prog-fill" style="width:${pct}%"></div></div>
+        <div class="muted" style="margin-top:8px; display:flex; justify-content:space-between;">
+          <span>目前每次擊中：<b>+${getPerHitVeggies()} 蔬菜棒</b></span>
+          <span>本次累計：🥕 ${tilesGame.sessionEarned.toLocaleString()}</span>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:18px;">
+        <div class="card">
+          <h2>🌤️ 季節與天氣狀態</h2>
+          <div class="card-box" style="margin-top:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span class="season-dot season-${cal.seasonKey}">${cal.season.icon} 當前季節：${cal.season.name}季</span>
+              <span class="mini-pill slate">${cal.weather.icon} ${cal.weather.name}</span>
+            </div>
+            <div class="muted" style="font-size:0.82rem;">• 季節效果：${cal.season.desc}<br>• 天氣效果：${cal.weather.desc}</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>📊 牧場增強效果與解鎖進度</h2>
+          <div class="mini-stat-grid">
+            <div class="mini-stat amber"><div class="label">蔬菜棒獲取加成</div><div class="val">+${vegBonus}%</div></div>
+            <div class="mini-stat green"><div class="label">飢餓速度減緩</div><div class="val">-${hungerRed}%</div></div>
+          </div>
+          <div class="tier-row">
+            <span><b>[2 級草]</b> 征途系統 + 免費自選普池祈禱</span>
+            ${state.grassLevel >= 2 ? '<span class="mini-pill green">已解鎖</span>' : '<span class="muted">未解鎖</span>'}
+          </div>
+          <div class="tier-row">
+            <span><b>[5 級草]</b> 王道銀行 與 OP 技能節點</span>
+            ${state.grassLevel >= 5 ? '<span class="mini-pill green">已解鎖</span>' : '<span class="muted">未解鎖</span>'}
+          </div>
+          <div class="tier-row">
+            <span><b>[10 級草]</b> 淺草寺（風狂草、衣直草、青青草）</span>
+            ${state.grassLevel >= 10 ? '<span class="mini-pill green">已解鎖</span>' : '<span class="muted">未解鎖</span>'}
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <h3 style="margin:0;">🍛 冷藏咖哩（快捷食用）</h3>
+            <span class="muted">持有：<b>${state.items['冷藏咖哩']}</b></span>
+          </div>
+          <p class="muted" style="margin:0 0 12px 0;">不受飽食恢復率影響，固定恢復 5 飽食度。</p>
+          <button style="width:100%;" class="${state.items['冷藏咖哩'] > 0 ? 'primary' : ''}" ${state.items['冷藏咖哩'] < 1 ? 'disabled' : ''} onclick="eatWarehouse('冷藏咖哩')">
+            食用 1 份冷藏咖哩 (+5 飽食度)
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ==================== 淺草超市 ====================
+function renderMarket(root) {
+  const n = state.grassLevel, now = Date.now(), cal = getCalendarInfo(state.gameMins);
+  const seasonDisc = cal.seasonKey === '秋' ? 0.9 : 1;
+  const discount = state.buffs.greenGrassActive ? 0.67 : seasonDisc;
+  const items = [
+    { id: 'curry', name: '🍛 咖哩', desc: '螢光咖哩，恢復 20 飽食度。', basePrice: 75, scales: true, cd: 50, satiety: 20 },
+    { id: 'steak', name: '🍖 漢堡肉排', desc: '咖哩揉打而成的排狀物，恢復 25 飽食度。', basePrice: 80, scales: true, cd: 40, satiety: 25 },
+    { id: 'sauce', name: '🥣 特製醬汁', desc: '完美醬汁，恢復 10 飽食度。', basePrice: 10, scales: true, cd: 60, satiety: 10 },
+    { id: 'tea', name: '🍹 迎賓飲料（昏睡紅茶）', desc: '需至王道銀行食用。恢復15飽食並昏睡20秒(蔬菜棒+5%)。限購1次。', basePrice: 10000, scales: false, cd: 0, limitKey: 'teaBought' },
+    { id: 'pasta', name: '🍝 白醬義大利麵', desc: '恢復20飽食，強制「反胃」1分鐘(其他食品恢復+5%)。每週限購5次。', basePrice: 1000, scales: false, cd: 0, satiety: 20, weekKey: 'pastaWeek', weekMax: 5 },
+    { id: 'pudding', name: '🍮 牛奶布丁', desc: '恢復69飽食，也可用於合成終末兵器。每週限購1次。', basePrice: 5000, scales: false, cd: 0, satiety: 69, weekKey: 'puddingWeek', weekMax: 1 }
+  ];
+  root.innerHTML = `
+    <div class="card">
+      <h2>🛒 淺草超市</h2>
+      <p class="muted">目前物價倍率：<b>×${n}</b>（依 ${n}級草上漲）${state.buffs.greenGrassActive ? ' ｜ <span style="color:var(--green-text); font-weight:700;">青青草 67折生效中！</span>' : cal.seasonKey === '秋' ? ' ｜ <span style="color:#c2410c; font-weight:700;">🍁 秋季豐收 9折優惠中！</span>' : ''}</p>
+      <div class="grid-3" style="margin-top:16px;">
+        ${items.map(it => {
+          const price = Math.round((it.scales ? it.basePrice * n : it.basePrice) * discount);
+          const cdLeft = Math.max(0, Math.ceil(((state.cooldowns[it.id] || 0) - now) / 1000));
+          const soldOut = (it.limitKey && state.limits[it.limitKey]) || (it.weekKey && state.limits[it.weekKey] >= it.weekMax);
+          return `<div class="card-box" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div><h3>${it.name}</h3><p class="muted">${it.desc}</p></div>
+            <div style="margin-top:12px; display:flex; align-items:center; justify-content:space-between;">
+              <b style="color:var(--amber-text);">🥕 ${price.toLocaleString()}</b>
+              <button class="primary" ${state.veggies < price || cdLeft > 0 || soldOut ? 'disabled' : ''} onclick="buyMarketItem('${it.id}', ${price}, ${it.cd}, ${it.satiety || 0})">
+                ${soldOut ? '已售完' : cdLeft > 0 ? `${cdLeft}s` : '購買'}
+              </button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function buyMarketItem(id, price, cd, sat) {
+  if (state.veggies < price) return;
+  state.veggies -= price; state.buffs.greenGrassActive = false;
+  if (cd > 0) state.cooldowns[id] = Date.now() + cd * 1000;
+  const nauseaBonus = state.buffs.nauseaUntil > Date.now() ? 1.05 : 1;
+  if (sat > 0) state.satiety = Math.min(100, +(state.satiety + sat * nauseaBonus).toFixed(1));
+  if (id === 'tea') { state.limits.teaBought = true; state.items['迎賓飲料（昏睡紅茶）'] += 1; }
+  if (id === 'pasta') { state.limits.pastaWeek += 1; state.buffs.nauseaUntil = Date.now() + 60000; }
+  if (id === 'pudding') { state.limits.puddingWeek += 1; state.items['牛奶布丁'] += 1; }
+  saveState(); renderHUD(); renderMain();
+}
+
+// ==================== 征途系統 (COMPLETE REBUILD) ====================
+function getCurrentLimitedHero() {
+  const cal = getCalendarInfo(state.gameMins);
+  return LIMITED_POOL[cal.weekNum % LIMITED_POOL.length];
+}
+
+function openFreePrayModal() {
+  if (state.freePrayUsed) return;
+  showModal('🙏 免費自選普池祈禱（帳號限領一次）', `
+    <p class="muted" style="margin-top:0;">解鎖征途系統的專屬福利！請從 10 位普池勇者中任選 1 位免費加入隊伍：</p>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-top:12px;">
+      ${STANDARD_POOL.map(name => {
+        const t = HERO_TEMPLATES[name];
+        return `<div class="card-box" style="display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <b>${t.avatar} ${name}</b>
+              <span class="rarity-badge rb-${t.rarity}">${t.rarity}</span>
+            </div>
+            <div class="muted" style="font-size:0.76rem; margin-top:4px;">ATK ${t.base.atk} / HP ${t.base.hp} / DEF ${t.base.def}</div>
+            <div class="muted" style="font-size:0.76rem; margin-top:3px;">${t.s3.name}：${t.s3.desc.slice(0, 32)}...</div>
+          </div>
+          <button class="primary sm" onclick="claimFreePrayHero('${name}')">免費選擇 ${name}</button>
+        </div>`;
+      }).join('')}
+    </div>
+  `);
+}
+function claimFreePrayHero(name) {
+  if (state.freePrayUsed) return;
+  state.freePrayUsed = true;
+  grantHero(name);
+  saveState(); closeModal(); renderNav(); renderMain();
+  alert(`🙏 祈禱完成！已免費獲得普池勇者「${name}」並編入隊伍！`);
+}
+
+function renderJourney(root) {
+  const subs = [
+    { id: 'gacha', label: '🎰 征途招募 & 商店' },
+    { id: 'train', label: '💪 征途訓練 & 專武鍛造' },
+    { id: 'battle', label: '⚔️ 征途之路 (戰鬥)' }
+  ];
+  const freePrayBanner = !state.freePrayUsed ? `
+    <div class="card-banner">
+      <div>
+        <div style="font-weight:800; color:var(--amber-text); font-size:1rem;">🙏 免費自選普池祈禱已解鎖！</div>
+        <div style="font-size:0.84rem; color:#78350f;">解鎖征途系統（2 級草）福利：可免費自選 1 位普池勇者立即開荒（每個帳號限一次）。</div>
+      </div>
+      <button class="amber" onclick="openFreePrayModal()">立即免費自選勇者 →</button>
+    </div>
+  ` : '';
+
+  root.innerHTML = `
+    ${freePrayBanner}
+    <div class="subtabs">
+      ${subs.map(s => `<button class="pill ${state.journeySubtab === s.id ? 'active' : ''}" onclick="state.journeySubtab='${s.id}'; renderMain();">${s.label}</button>`).join('')}
+    </div>
+    <div id="journeyBody"></div>
+  `;
+  const body = document.getElementById('journeyBody');
+  if (state.journeySubtab === 'gacha') renderGacha(body);
+  else if (state.journeySubtab === 'train') renderTraining(body);
+  else renderBattleView(body);
+}
+
+// --- A. 征途招募 ---
+function rollWeighted(list) {
+  let r = Math.random() * 100;
+  for (const [val, w] of list) { r -= w; if (r <= 0) return val; }
+  return list[list.length - 1][0];
+}
+
+function renderGacha(body) {
+  const limHero = getCurrentLimitedHero();
+  const limWep = EXCLUSIVE_WEAPONS[limHero];
+  body.innerHTML = `
+    <div class="grid-2">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3>🌟 角色常駐獎池（10位普池）</h3>
+          <span class="mini-pill slate">保底 ${state.pity.stdHero}/120</span>
+        </div>
+        <p class="muted">1抽消耗 🥕 1,500 ｜ 普池 1%・咖哩 50%・聖水 20%・種子 10%・懲罰 19%</p>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button class="primary" ${state.veggies < 1500 ? 'disabled' : ''} onclick="pullHero('std', 1)">單抽 (1,500)</button>
+          <button class="primary" ${state.veggies < 15000 ? 'disabled' : ''} onclick="pullHero('std', 10)">十連抽 (15,000)</button>
+        </div>
+      </div>
+
+      <div class="card" style="border-color:var(--purple-border);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3>✨ 角色限定獎池（本週UP：${limHero}）</h3>
+          <span class="mini-pill purple">保底 ${state.pity.limHero}/200</span>
+        </div>
+        <p class="muted">1抽消耗 🥕 3,000 ｜ 每週輪替・100小保底(75%普/25%限)・200大保底必中限定</p>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button class="purple" ${state.veggies < 3000 ? 'disabled' : ''} onclick="pullHero('lim', 1)">單抽 (3,000)</button>
+          <button class="purple" ${state.veggies < 30000 ? 'disabled' : ''} onclick="pullHero('lim', 10)">十連抽 (30,000)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3>🗡️ 專武常駐獎池</h3>
+          <span class="mini-pill slate">累計 ${state.pity.stdWep}/300</span>
+        </div>
+        <p class="muted">1抽消耗 💎 120 身才晶液 ｜ 通用10%・獨特1%・300抽自選專武(限1次)</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+          <button class="primary" ${state.items['身才晶液'] < 120 ? 'disabled' : ''} onclick="pullWeapon('std', 1)">單抽 (💎120)</button>
+          <button class="primary" ${state.items['身才晶液'] < 1200 ? 'disabled' : ''} onclick="pullWeapon('std', 10)">十連抽 (💎1200)</button>
+          ${state.pity.stdWep >= 300 && !state.pity.stdWepPickUsed ? `<button class="amber" onclick="openWeaponPickModal()">🎁 300抽自選專武</button>` : ''}
+        </div>
+      </div>
+
+      <div class="card" style="border-color:var(--amber-border);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3>🔥 專武限定獎池（UP：${limWep.name}）</h3>
+          <span class="mini-pill amber">${state.pity.limWepUsed ? '保底已用' : `保底 ${state.pity.limWep}/120`}</span>
+        </div>
+        <p class="muted">1抽消耗 💎 150 身才晶液 ｜ 獨特10%・專屬0.1%・盛放菊花89.9%・120抽保底(限1次)</p>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button class="amber" ${state.items['身才晶液'] < 150 ? 'disabled' : ''} onclick="pullWeapon('lim', 1)">單抽 (💎150)</button>
+          <button class="amber" ${state.items['身才晶液'] < 1500 ? 'disabled' : ''} onclick="pullWeapon('lim', 10)">十連抽 (💎1500)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h3>🏪 招募商店 & 角色卷背包</h3>
+        <span class="mini-pill amber">🍮 吃不完的懲罰：${state.items['吃不完的懲罰']}</span>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+        <button ${state.items['吃不完的懲罰'] < 10 ? 'disabled' : ''} onclick="exchangePunish('冷藏咖哩', 5, 10)">冷藏咖哩×5 (10懲罰)</button>
+        <button ${state.items['吃不完的懲罰'] < 20 ? 'disabled' : ''} onclick="exchangePunish('聖水', 10, 20)">聖水×10 (20懲罰)</button>
+        <button ${state.items['吃不完的懲罰'] < 40 ? 'disabled' : ''} onclick="exchangePunish('解放種子', 10, 40)">解放種子×10 (40懲罰)</button>
+        <button ${state.items['吃不完的懲罰'] < 120 ? 'disabled' : ''} onclick="exchangePunish('隨機普池角色卷', 1, 120)">隨機普池卷 (120懲罰)</button>
+        <button ${state.items['吃不完的懲罰'] < 200 ? 'disabled' : ''} onclick="exchangePunish('隨機限定角色卷', 1, 200)">隨機限定卷 (200懲罰)</button>
+      </div>
+      ${(state.items['隨機普池角色卷'] > 0 || state.items['隨機限定角色卷'] > 0) ? `
+        <hr class="divider">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${state.items['隨機普池角色卷'] > 0 ? `<button class="success" onclick="useTicket('std')">🎫 使用隨機普池角色卷 (${state.items['隨機普池角色卷']})</button>` : ''}
+          ${state.items['隨機限定角色卷'] > 0 ? `<button class="purple" onclick="useTicket('lim')">🎫 使用隨機限定角色卷 (${state.items['隨機限定角色卷']})</button>` : ''}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function pullHero(pool, count) {
+  const cost = (pool === 'std' ? 1500 : 3000) * count;
+  if (state.veggies < cost) return;
+  state.veggies -= cost;
+  const limUp = getCurrentLimitedHero(), results = [];
+  for (let i = 0; i < count; i++) {
+    state.stats.totalPulls += 1;
+    let wonHero = null, tag = '';
+    if (pool === 'std') {
+      state.pity.stdHero += 1;
+      if (state.pity.stdHero >= 120 || Math.random() < 0.01) {
+        state.pity.stdHero = 0;
+        wonHero = STANDARD_POOL[Math.floor(Math.random() * STANDARD_POOL.length)];
+        tag = '🌟 普池勇者';
+      }
+    } else {
+      state.pity.limHero += 1;
+      if (state.pity.limHero >= 200) {
+        state.pity.limHero = 0; wonHero = limUp; tag = '👑 大保底限定';
+      } else if (state.pity.limHero === 100) {
+        wonHero = Math.random() < 0.25 ? limUp : STANDARD_POOL[Math.floor(Math.random() * STANDARD_POOL.length)];
+        tag = wonHero === limUp ? '✨ 小保底中限定' : '🌟 小保底普池';
+      } else {
+        const r = Math.random() * 100;
+        if (r < 0.1) { state.pity.limHero = 0; wonHero = limUp; tag = '👑 限定勇者'; }
+        else if (r < 0.6) { wonHero = STANDARD_POOL[Math.floor(Math.random() * STANDARD_POOL.length)]; tag = '🌟 普池勇者'; }
+      }
+    }
+    if (wonHero) {
+      const res = grantHero(wonHero);
+      results.push(`${tag}：<b>${wonHero}</b>${res.isNew ? ' <span style="color:var(--green-text);">(NEW!)</span>' : res.maxed ? ' (滿命→+10萬蔬菜棒)' : ' (命魂+1)'}`);
+      continue;
+    }
+    const r = Math.random() * 100;
+    if (r < 50) {
+      const qty = rollWeighted([[1,25],[2,10],[3,7],[5,4.9],[10,3],[100,0.1]]);
+      state.items['冷藏咖哩'] += qty; results.push(`🍛 冷藏咖哩 ×${qty}`);
+    } else if (r < 60) {
+      const qty = rollWeighted([[1,5],[2,3],[5,1.7],[10,0.3]]);
+      state.items['解放種子'] += qty; results.push(`🌱 解放種子 ×${qty}`);
+    } else if (r < 80) {
+      const qty = rollWeighted([[1,10],[2,5],[5,3],[10,2]]);
+      state.items['聖水'] += qty; results.push(`💧 聖水 ×${qty}`);
+    } else {
+      state.items['吃不完的懲罰'] += 1; results.push('🍮 吃不完的懲罰 ×1');
+    }
+  }
+  saveState(); renderHUD();
+  showModal('🎰 招募結果', `<div style="line-height:1.9;">${results.join('<br>')}</div>`);
+  renderMain();
+}
+
+function createWeaponObj(tpl) {
+  const shuffled = [...AFFIX_SPECS].sort(() => Math.random() - 0.5);
+  const m = shuffled[0];
+  const mainStat = { k: m.k, label: m.label, v: m.mainInit, init: m.mainInit, max: m.mainMax, pct: m.pct };
+  const subStats = shuffled.slice(1, 5).map(s => ({
+    k: s.k, label: s.label, v: s.subMin + Math.floor(Math.random() * (s.subMax - s.subMin + 1)), jump: s.subJump, pct: s.pct
+  }));
+  return {
+    id: 'w_' + Math.random().toString(36).slice(2, 9),
+    name: tpl.name, type: tpl.type, rarity: tpl.rarity, owner: tpl.owner,
+    plus: 0, breakthrough: 0, mainStat, subStats
+  };
+}
+
+function pullWeapon(pool, count) {
+  const unitCost = pool === 'std' ? 120 : 150;
+  if (state.items['身才晶液'] < unitCost * count) return;
+  state.items['身才晶液'] -= unitCost * count;
+  const limWep = EXCLUSIVE_WEAPONS[getCurrentLimitedHero()], results = [];
+  for (let i = 0; i < count; i++) {
+    if (pool === 'std') {
+      state.pity.stdWep += 1;
+      const r = Math.random() * 100;
+      if (r < 1) {
+        const tpl = UNIQUE_WEAPONS[Math.floor(Math.random() * UNIQUE_WEAPONS.length)];
+        state.weapons.push(createWeaponObj(tpl)); results.push(`👑 獨特專武：<b>${tpl.name}</b>`);
+      } else if (r < 11) {
+        const tpl = COMMON_WEAPONS[Math.floor(Math.random() * COMMON_WEAPONS.length)];
+        state.weapons.push(createWeaponObj(tpl)); results.push(`🗡️ 通用專武：<b>${tpl.name}</b>`);
+      } else if (r < 71) {
+        const qty = rollWeighted([[1,25],[2,20],[3,7],[5,4.9],[10,3],[100,0.1]]);
+        state.items['冷藏咖哩'] += qty; results.push(`🍛 冷藏咖哩 ×${qty}`);
+      } else if (r < 81) {
+        const qty = rollWeighted([[1,5],[2,3],[5,1.7],[10,0.3]]);
+        state.items['解放種子'] += qty; results.push(`🌱 解放種子 ×${qty}`);
+      } else {
+        const qty = rollWeighted([[1,11],[2,5],[5,3]]);
+        state.items['盛放的菊花'] += qty; results.push(`🌼 盛放的菊花 ×${qty}`);
+      }
+    } else {
+      state.pity.limWep += 1;
+      const r = Math.random() * 100;
+      if ((!state.pity.limWepUsed && state.pity.limWep >= 120) || r < 0.1) {
+        state.pity.limWepUsed = true;
+        state.weapons.push(createWeaponObj(limWep)); results.push(`🔥 專屬獨特專武：<b>${limWep.name}</b>`);
+      } else if (r < 10.1) {
+        const tpl = UNIQUE_WEAPONS[Math.floor(Math.random() * UNIQUE_WEAPONS.length)];
+        state.weapons.push(createWeaponObj(tpl)); results.push(`👑 獨特專武：<b>${tpl.name}</b>`);
+      } else {
+        const qty = rollWeighted([[1,44.78],[2,26.23],[5,15.11],[10,3.78]]);
+        state.items['盛放的菊花'] += qty; results.push(`🌼 盛放的菊花 ×${qty}`);
+      }
+    }
+  }
+  saveState(); renderHUD();
+  showModal('🗡️ 專武招募結果', `<div style="line-height:1.9;">${results.join('<br>')}</div>`);
+  renderMain();
+}
+
+function openWeaponPickModal() {
+  showModal('🎁 300 抽自選專武', `
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      ${[...UNIQUE_WEAPONS, ...COMMON_WEAPONS].map((w, idx) => `
+        <button onclick="pickStdWeapon(${idx})">${w.name} (${w.type}${w.owner ? '・'+w.owner : ''})</button>
+      `).join('')}
+    </div>
+  `);
+}
+function pickStdWeapon(idx) {
+  const all = [...UNIQUE_WEAPONS, ...COMMON_WEAPONS];
+  state.pity.stdWepPickUsed = true;
+  state.weapons.push(createWeaponObj(all[idx]));
+  saveState(); closeModal(); renderMain();
+  alert(`已自選獲得專武「${all[idx].name}」！`);
+}
+
+function exchangePunish(item, qty, cost) {
+  if (state.items['吃不完的懲罰'] < cost) return;
+  state.items['吃不完的懲罰'] -= cost; state.items[item] += qty;
+  saveState(); renderHUD(); renderMain();
+}
+function useTicket(type) {
+  const key = type === 'std' ? '隨機普池角色卷' : '隨機限定角色卷';
+  if (state.items[key] < 1) return;
+  state.items[key] -= 1;
+  const pool = type === 'std' ? STANDARD_POOL : LIMITED_POOL;
+  const h = pool[Math.floor(Math.random() * pool.length)];
+  const res = grantHero(h);
+  saveState(); renderHUD(); renderMain();
+  alert(`🎫 使用角色卷獲得「${h}」${res.isNew ? ' (NEW!)' : res.maxed ? ' (滿命→+10萬蔬菜棒)' : ' (命魂+1)'}！`);
+}
+
+// --- B. 征途訓練 & 專武系統 ---
+let selectedTrainHero = null;
+function renderTraining(body) {
+  const owned = Object.keys(state.heroes);
+  if (owned.length === 0) {
+    body.innerHTML = `<div class="card"><h3>尚未擁有勇者</h3><p class="muted">請點擊上方的「🙏 免費自選普池祈禱」或前往「🎰 征途招募」獲得勇者！</p></div>`;
+    return;
+  }
+  if (!selectedTrainHero || !state.heroes[selectedTrainHero]) selectedTrainHero = owned[0];
+  const h = state.heroes[selectedTrainHero], t = HERO_TEMPLATES[selectedTrainHero];
+  if (!h.seeds) h.seeds = { atk: 0, hp: 0, def: 0, critDmg: 0 };
+  const totalSeedsUsed = (h.seeds.atk||0) + (h.seeds.hp||0) + (h.seeds.def||0) + (h.seeds.critDmg||0);
+  const tot = getHeroTotalStats(selectedTrainHero);
+
+  const statList = [
+    { k: 'atk', name: '攻擊力', unit: '' },
+    { k: 'hp', name: '生命力', unit: '' },
+    { k: 'def', name: '防禦力', unit: '' },
+    { k: 'crit', name: '爆擊率', unit: '%' },
+    { k: 'critDmg', name: '爆擊傷害', unit: '%' }
+  ];
+
+  body.innerHTML = `
+    <div style="margin-bottom:14px; display:flex; flex-wrap:wrap; gap:8px;">
+      ${owned.map(n => `<button class="pill ${n === selectedTrainHero ? 'primary' : ''}" onclick="selectedTrainHero='${n}'; renderMain();">${HERO_TEMPLATES[n].avatar} ${n}</button>`).join('')}
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3>${t.avatar} ${t.name} <span class="rarity-badge rb-${t.rarity}">${t.rarity}</span></h3>
+          <span class="mini-pill green">解放種子 ${totalSeedsUsed}/6</span>
+        </div>
+        <div class="muted" style="margin:6px 0 12px;">
+          總戰力面板：ATK <b>${tot.atk}</b> ｜ HP <b>${tot.hp}</b> ｜ DEF <b>${tot.def}</b> ｜ 爆率 <b>${tot.crit}%</b> ｜ 爆傷 <b>${tot.critDmg}%</b> ${tot.stenchImmune ? '｜ <span class="mini-pill green">惡臭免疫</span>' : ''}
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          ${statList.map(st => {
+            const info = getStatLimits(t.name, st.k);
+            const canUpg = info.curLv < info.totalMaxLv && state.veggies >= info.cost;
+            const canSeed = st.k !== 'crit' && totalSeedsUsed < 6 && state.items['解放種子'] >= 1 && state.veggies >= 20000;
+            return `<div class="stat-row">
+              <div>
+                <b>${st.name}：${info.curVal}${st.unit}</b>
+                <span class="muted" style="font-size:0.78rem;"> (Lv.${info.curLv}/${info.totalMaxLv}${info.seedCnt ? `・已解放×${info.seedCnt}` : ''})</span>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="primary sm" ${!canUpg ? 'disabled' : ''} onclick="upgradeHeroStat('${t.name}','${st.k}')">
+                  ${info.curLv >= info.totalMaxLv ? '達上限' : `升級 (🥕${info.cost.toLocaleString()})`}
+                </button>
+                ${st.k !== 'crit' ? `<button class="sm" ${!canSeed ? 'disabled' : ''} onclick="useLiberationSeed('${t.name}','${st.k}')" title="消耗 1 顆解放種子 + 20,000 蔬菜棒提升上限">🌱 解放</button>` : ''}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0;">⚡ 技能與命座</h3>
+          <span class="mini-pill blue">💧 聖水：${state.items['聖水']}</span>
+        </div>
+        ${['s1', 's2', 's3'].map(sk => {
+          const lv = h.skillLv[sk], cost = Math.pow(2, lv - 1);
+          return `<div class="card-box" style="margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <b>${sk.toUpperCase()} ${t[sk].name} (Lv.${lv}/${t[sk].maxLv})</b>
+              ${lv < t[sk].maxLv ? `<button class="primary sm" ${state.items['聖水'] < cost ? 'disabled' : ''} onclick="upgradeSkill('${t.name}','${sk}',${cost})">升級 (聖水×${cost})</button>` : '<span class="mini-pill green">MAX</span>'}
+            </div>
+            <div class="muted" style="font-size:0.78rem; margin-top:4px;">${t[sk].desc}</div>
+          </div>`;
+        }).join('')}
+        <hr class="divider">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <b>✨ 命座系統 (${h.constellation}/4) ｜ 命魂：${h.soul}</b>
+          <button class="purple sm" ${h.soul < 1 || h.constellation >= 4 ? 'disabled' : ''} onclick="unlockConstellation('${t.name}')">解放下一命</button>
+        </div>
+        <div class="muted" style="font-size:0.78rem; line-height:1.6;">
+          ${t.constellations.map((c, idx) => `<div style="${idx < h.constellation ? 'color:var(--purple-text); font-weight:700;' : ''}">${idx < h.constellation ? '✅' : '🔒'} ${c}</div>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <h3 style="margin:0;">🗡️ 專武系統（鍛造・詞條・突破）</h3>
+        <span class="mini-pill amber">🌼 盛放的菊花：${state.items['盛放的菊花']}</span>
+      </div>
+      ${state.weapons.length === 0 ? `<p class="muted">尚未擁有專武，請前往「🎰 征途招募」使用身才晶液抽取。</p>` : `
+        <div class="grid-3">
+          ${state.weapons.map(w => {
+            const nextPlus = w.plus + 1;
+            const flowerCost = nextPlus <= 3 ? 1 : nextPlus <= 6 ? 3 : nextPlus <= 9 ? 5 : nextPlus <= 12 ? 9 : 12;
+            const dupes = state.weapons.filter(x => x.id !== w.id && x.name === w.name && !Object.values(state.heroes).some(hh => hh.weaponId === x.id));
+            const equippedBy = Object.keys(state.heroes).find(hn => state.heroes[hn].weaponId === w.id);
+            return `<div class="card-box">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <b>${w.name} +${w.plus}</b>
+                <span class="rarity-badge rb-${w.rarity}">${w.rarity}</span>
+              </div>
+              <div class="muted" style="font-size:0.76rem; margin:4px 0;">
+                ${w.type}${w.owner ? ` (${w.owner})` : ''} ｜ 突破 ${w.breakthrough}/5 ${equippedBy ? `｜ 裝備中：${equippedBy}` : ''}
+              </div>
+              <div style="font-size:0.82rem; font-weight:700; color:var(--indigo-text); margin:6px 0;">
+                主詞條：${w.mainStat.label} +${Math.round(w.mainStat.v)}${w.mainStat.pct ? '%' : ''}
+              </div>
+              <div class="muted" style="font-size:0.76rem; line-height:1.5;">
+                ${w.subStats.map(s => `• ${s.label} +${s.v}${s.pct ? '%' : ''}`).join('<br>')}
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+                <button class="sm ${h.weaponId === w.id ? 'success' : 'primary'}" onclick="equipWeapon('${t.name}','${w.id}')">${h.weaponId === w.id ? '卸下' : '裝備'}</button>
+                <button class="sm" ${w.plus >= 15 || state.items['盛放的菊花'] < flowerCost ? 'disabled' : ''} onclick="enhanceWeapon('${w.id}', ${flowerCost})">
+                  ${w.plus >= 15 ? '+15 MAX' : `強化+${nextPlus} (🌼${flowerCost})`}
+                </button>
+                ${w.breakthrough < 5 && dupes.length > 0 ? `<button class="amber sm" onclick="breakthroughWeapon('${w.id}')">同名突破</button>` : ''}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function upgradeHeroStat(name, stat) {
+  const info = getStatLimits(name, stat);
+  if (info.curLv >= info.totalMaxLv || state.veggies < info.cost) return;
+  state.veggies -= info.cost;
+  state.heroes[name].levelUps[stat] += 1;
+  state.stats.totalUpgrades += 1;
+  saveState(); renderHUD(); renderMain();
+}
+function useLiberationSeed(name, stat) {
+  const h = state.heroes[name];
+  if (!h.seeds) h.seeds = { atk: 0, hp: 0, def: 0, critDmg: 0 };
+  const used = (h.seeds.atk||0)+(h.seeds.hp||0)+(h.seeds.def||0)+(h.seeds.critDmg||0);
+  if (used >= 6 || state.items['解放種子'] < 1 || state.veggies < 20000) return;
+  state.items['解放種子'] -= 1; state.veggies -= 20000;
+  h.seeds[stat] = (h.seeds[stat] || 0) + 1;
+  saveState(); renderHUD(); renderMain();
+}
+function upgradeSkill(name, sk, cost) {
+  if (state.items['聖水'] < cost) return;
+  state.items['聖水'] -= cost; state.heroes[name].skillLv[sk] += 1;
+  saveState(); renderHUD(); renderMain();
+}
+function unlockConstellation(name) {
+  const h = state.heroes[name];
+  if (h.soul < 1 || h.constellation >= 4) return;
+  h.soul -= 1; h.constellation += 1;
+  saveState(); renderMain();
+}
+function equipWeapon(heroName, wId) {
+  Object.values(state.heroes).forEach(hh => { if (hh.weaponId === wId) hh.weaponId = null; });
+  state.heroes[heroName].weaponId = state.heroes[heroName].weaponId === wId ? null : wId;
+  saveState(); renderMain();
+}
+function enhanceWeapon(wId, cost) {
+  const w = state.weapons.find(x => x.id === wId);
+  if (!w || w.plus >= 15 || state.items['盛放的菊花'] < cost) return;
+  state.items['盛放的菊花'] -= cost;
+  w.plus += 1;
+  w.mainStat.v = w.mainStat.init + ((w.mainStat.max - w.mainStat.init) * w.plus) / 15;
+  if (w.plus % 3 === 0) {
+    const sub = w.subStats[Math.floor(Math.random() * w.subStats.length)];
+    sub.v += sub.jump;
+  }
+  saveState(); renderHUD(); renderMain();
+}
+function breakthroughWeapon(wId) {
+  const w = state.weapons.find(x => x.id === wId);
+  const dupeIdx = state.weapons.findIndex(x => x.id !== wId && x.name === w.name && !Object.values(state.heroes).some(hh => hh.weaponId === x.id));
+  if (!w || dupeIdx === -1 || w.breakthrough >= 5) return;
+  state.weapons.splice(dupeIdx, 1);
+  w.breakthrough += 1;
+  saveState(); renderMain();
+}
+
+// --- C. 征途之路 (REBUILT TURN-BASED BATTLE) ---
+let battle = null;
+function renderBattleView(body) {
+  if (!battle) {
+    const owned = Object.keys(state.heroes);
+    body.innerHTML = `
+      <div class="grid-2">
+        <div class="card">
+          <h3>👥 隊伍編成（最多 3 位勇者）</h3>
+          ${owned.length === 0 ? `<p class="muted">尚未擁有勇者，請先領取免費自選普池勇者！</p>` : `
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+              ${owned.map(n => {
+                const st = getHeroTotalStats(n), inT = state.team.includes(n);
+                return `<button class="${inT ? 'primary' : ''}" onclick="toggleTeam('${n}')">
+                  ${HERO_TEMPLATES[n].avatar} ${n} (ATK ${st.atk}) ${inT ? '✓' : ''}
+                </button>`;
+              }).join('')}
+            </div>
+          `}
+        </div>
+        <div class="card">
+          <h3>🗺️ 主線關卡選擇</h3>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+            ${STAGES.map(st => `<button style="justify-content:space-between;" onclick="startBattle('${st.id}')">
+              <span><b>${st.name}</b> <span class="muted">(${st.waves.length}波)</span></span>
+              <span>${state.clearedStages.includes(st.id) ? '✅ 已通關' : '挑戰 →'}</span>
+            </button>`).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const stenchPct = Math.min(100, (battle.stench / 10) * 100);
+  const focusedAlly = battle.focusedAllyIdx !== null ? battle.allies[battle.focusedAllyIdx] : null;
+
+  body.innerHTML = `
+    <div class="battle-stage">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div><b>${battle.stage.name}</b> — 第 ${battle.waveIdx + 1}/${battle.stage.waves.length} 波 ｜ 回合 <b>${battle.turn}/30</b></div>
+        <div style="display:flex; gap:8px;">
+          <button onclick="openBattlePauseModal()">⏸ 暫停 / 查看狀態</button>
+          <button class="primary" onclick="endPlayerTurn()">⏭ 結束我方回合</button>
+        </div>
+      </div>
+
+      <div style="margin:12px 0;">
+        <div style="display:flex; justify-content:space-between; font-size:0.84rem; margin-bottom:4px;">
+          <span>🤢 全隊共用惡臭值：<b>${battle.stench.toFixed(1)} / 10</b> ${battle.stench >= 5 ? '<span style="color:var(--red-text); font-weight:700;">(達一半！非免疫角色 ATK/MaxHP 減半)</span>' : ''}</span>
+          <span class="muted">達 10 立即失敗</span>
+        </div>
+        <div class="prog-wrap"><div class="prog-fill stench" style="width:${stenchPct}%"></div></div>
+      </div>
+
+      <div class="unit-row">
+        ${battle.enemies.map((e, i) => `
+          <div class="unit-card ${battle.targetEnemyIdx === i ? 'selected' : ''} ${e.hp <= 0 ? 'dead' : ''}" onclick="if(${e.hp > 0}){battle.targetEnemyIdx=${i}; renderMain();}">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <b>${e.boss ? '👹' : '👾'} ${e.name}</b>
+              ${e.stun > 0 ? '<span class="mini-pill amber">💫暈眩</span>' : ''}
+            </div>
+            <div class="prog-wrap" style="margin:7px 0;"><div class="prog-fill red" style="width:${Math.max(0, e.hp/e.maxHp*100)}%"></div></div>
+            <div class="muted" style="font-size:0.78rem; display:flex; justify-content:space-between;">
+              <span>HP ${Math.max(0, Math.round(e.hp))}/${e.maxHp}</span>
+              <span>行動倒數：<b>${e.actedThisTurn ? '已行動' : e.cdNow}</b></span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      ${focusedAlly ? `
+        <div class="focused-panel">
+          <div style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <b>${HERO_TEMPLATES[focusedAlly.name].avatar} ${focusedAlly.name}</b>
+                ${focusedAlly.stenchImmune ? '<span class="mini-pill green">免疫</span>' : ''}
+              </div>
+              <div class="prog-wrap" style="margin:8px 0;"><div class="prog-fill green" style="width:${Math.max(0, focusedAlly.hp/getEffectiveMaxHp(focusedAlly)*100)}%"></div></div>
+              <div class="muted" style="font-size:0.8rem;">HP ${Math.max(0, Math.round(focusedAlly.hp))}/${getEffectiveMaxHp(focusedAlly)}</div>
+              <div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:4px;">
+                ${focusedAlly.cunZhi > 0 ? `<span class="mini-pill purple">寸止(${focusedAlly.cunZhi}T)</span>` : ''}
+                ${focusedAlly.senren > 0 ? `<span class="mini-pill amber">千恋*万花×${focusedAlly.senren}</span>` : ''}
+                ${focusedAlly.atkBuff > 0 ? `<span class="mini-pill red">攻提(${focusedAlly.atkBuff}T)</span>` : ''}
+                ${focusedAlly.shield > 0 ? `<span class="mini-pill blue">減傷(${focusedAlly.shield}T)</span>` : ''}
+              </div>
+            </div>
+            <button style="margin-top:12px;" onclick="battle.focusedAllyIdx=null; renderMain();">← 返回全隊視角</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button class="skill-btn" ${focusedAlly.hp <= 0 ? 'disabled' : ''} onclick="useHeroSkill(1)">
+              <div style="font-weight:800; color:var(--navy);">S1：${HERO_TEMPLATES[focusedAlly.name].s1.name} (Lv.${focusedAlly.skillLv.s1})</div>
+              <div class="muted" style="font-size:0.77rem;">${HERO_TEMPLATES[focusedAlly.name].s1.desc}</div>
+            </button>
+            <div class="card-box" style="padding:9px 12px;">
+              <div style="font-weight:700; font-size:0.84rem;">S2 被動：${HERO_TEMPLATES[focusedAlly.name].s2.name} (Lv.${focusedAlly.skillLv.s2})</div>
+              <div class="muted" style="font-size:0.76rem;">${HERO_TEMPLATES[focusedAlly.name].s2.desc}</div>
+            </div>
+            <button class="skill-btn" ${focusedAlly.hp <= 0 || focusedAlly.s3Cd > 0 ? 'disabled' : ''} onclick="useHeroSkill(3)">
+              <div style="font-weight:800; color:var(--indigo-text);">S3：${HERO_TEMPLATES[focusedAlly.name].s3.name} (Lv.${focusedAlly.skillLv.s3}) ${focusedAlly.s3Cd > 0 ? `— 冷卻中 (${focusedAlly.s3Cd}回合)` : '— 可施放'}</div>
+              <div class="muted" style="font-size:0.77rem;">${HERO_TEMPLATES[focusedAlly.name].s3.desc}</div>
+            </button>
+          </div>
+        </div>
+      ` : `
+        <div class="muted" style="text-align:center; margin-top:6px;">👇 點擊下方勇者展開技能介面（展開時隱藏其他角色）</div>
+        <div class="unit-row">
+          ${battle.allies.map((a, i) => `
+            <div class="unit-card ${a.hp <= 0 ? 'dead' : ''}" onclick="if(${a.hp > 0}){battle.focusedAllyIdx=${i}; renderMain();}">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <b>${HERO_TEMPLATES[a.name].avatar} ${a.name}</b>
+                ${a.stenchImmune ? '<span class="mini-pill green">免疫</span>' : ''}
+              </div>
+              <div class="prog-wrap" style="margin:7px 0;"><div class="prog-fill green" style="width:${Math.max(0, a.hp/getEffectiveMaxHp(a)*100)}%"></div></div>
+              <div class="muted" style="font-size:0.78rem;">HP ${Math.max(0, Math.round(a.hp))}/${getEffectiveMaxHp(a)} ｜ S3: ${a.s3Cd > 0 ? a.s3Cd+'T' : '就緒'}</div>
+            </div>
+          `).join('')}
+        </div>
+      `}
+
+      <div class="battle-log">${battle.logs.slice(-14).map(l => `<div>${l}</div>`).join('')}</div>
+    </div>
+  `;
+}
+
+function getEffectiveMaxHp(a) {
+  return (battle && battle.stench >= 5 && !a.stenchImmune) ? Math.round(a.maxHp * 0.5) : a.maxHp;
+}
+
+function toggleTeam(name) {
+  const idx = state.team.indexOf(name);
+  if (idx !== -1) state.team.splice(idx, 1); else if (state.team.length < 3) state.team.push(name);
+  saveState(); renderMain();
+}
+
+function startBattle(stageId) {
+  if (state.team.length === 0) return alert('請先選擇至少 1 位勇者！');
+  const stage = STAGES.find(s => s.id === stageId);
+  battle = {
+    stage, waveIdx: 0, turn: 1, stench: 0,
+    allies: state.team.map(n => {
+      const st = getHeroTotalStats(n), h = state.heroes[n];
+      return {
+        name: n, maxHp: st.hp, hp: st.hp, atk: st.atk, def: st.def, crit: st.crit, critDmg: st.critDmg,
+        stenchImmune: st.stenchImmune, skillLv: { ...h.skillLv }, constellation: h.constellation,
+        s3Cd: 0, cunZhi: 0, senren: 0, atkBuff: 0, shield: 0, cleansedThisTurn: false
+      };
+    }),
+    enemies: stage.waves[0].map(e => ({ ...e, maxHp: e.hp, cdNow: e.cd, stun: 0, actedThisTurn: false })),
+    focusedAllyIdx: null, targetEnemyIdx: 0, logs: [`⚔️ 進入 ${stage.name}！`]
+  };
+  renderMain();
+}
+
+function dealHeroDamage(ally, target, rawMult, hpRatio = 0, extraPen = 0) {
+  let effAtk = ally.atk * (battle.stench >= 5 && !ally.stenchImmune ? 0.5 : 1);
+  if (ally.atkBuff > 0) effAtk *= 1.2;
+  if (battle.allies.some(x => x.hp > 0 && x.name === '泳裝黃絲芭蔻')) effAtk *= 1.15;
+
+  let pen = extraPen;
+  let bonusMult = 1;
+  if (ally.name === '黃建國' && ally.senren > 0) {
+    pen += Math.min(1.0, ally.senren * 0.2);
+    if (ally.constellation >= 3) bonusMult += ally.senren * 0.05;
+    if (!(ally.constellation >= 3 && Math.random() < 0.75)) ally.senren -= 1;
+  }
+  if (ally.name === '女僕克莉絲媂娜') pen += 0.25;
+  if (target.stun > 0) bonusMult += 0.05;
+
+  const isCrit = Math.random() * 100 < ally.crit;
+  const critMult = isCrit ? ally.critDmg / 100 : 1;
+  const effDef = target.def * Math.max(0, 1 - Math.min(1, pen));
+  const raw = (effAtk * rawMult + ally.maxHp * hpRatio) * bonusMult * critMult;
+  const dmg = Math.max(1, Math.round(raw - effDef * 0.3));
+  target.hp -= dmg;
+  return { dmg, isCrit };
+}
+
+function triggerLoliJustice(ally) {
+  ally.atkBuff = Math.max(ally.atkBuff, 1);
+  if (ally.constellation >= 2) {
+    battle.enemies.forEach(e => {
+      if (e.hp > 0) {
+        const res = dealHeroDamage(ally, e, 1.78, 0.22);
+        if (Math.random() < 0.6) e.stun = 1;
+        battle.logs.push(`🔥 「蘿莉即是正義！」(二命全體) 對 ${e.name} 造成 ${res.dmg}${res.isCrit ? '爆擊' : ''}傷害！`);
+      }
+    });
+  } else {
+    const alive = battle.enemies.filter(e => e.hp > 0).sort((a, b) => a.hp - b.hp);
+    if (alive[0]) {
+      const res = dealHeroDamage(ally, alive[0], 1.56, 0.14);
+      battle.logs.push(`🔥 「蘿莉即是正義！」對 ${alive[0].name} 造成 ${res.dmg}${res.isCrit ? '爆擊' : ''}傷害！`);
+    }
+  }
+}
+
+function useHeroSkill(skNum) {
+  const ally = battle.allies[battle.focusedAllyIdx];
+  let target = battle.enemies[battle.targetEnemyIdx];
+  if (!target || target.hp <= 0) { battle.targetEnemyIdx = battle.enemies.findIndex(e => e.hp > 0); target = battle.enemies[battle.targetEnemyIdx]; }
+  if (!ally || ally.hp <= 0 || !target) return;
+
+  const t = HERO_TEMPLATES[ally.name];
+  if (skNum === 1) {
+    if (ally.name === '黃建國') {
+      let mult = 0.88 + (ally.skillLv.s1 >= 2 ? 0.12 : 0) + (ally.skillLv.s1 >= 4 ? 0.05 : 0) + (ally.skillLv.s1 >= 5 ? 0.10 : 0);
+      if (target.stun > 0) mult += (ally.skillLv.s1 >= 3 ? 0.30 : 0.15);
+      const hits = ally.cunZhi > 0 ? 2 : 1;
+      for (let h = 0; h < hits; h++) {
+        if (target.hp > 0) {
+          const r = dealHeroDamage(ally, target, mult);
+          battle.logs.push(`🦗 黃建國 grasshopper 對 ${target.name} 造成 ${r.dmg}${r.isCrit ? '💥' : ''} 傷害`);
+        }
+      }
+      const thresh = ally.skillLv.s1 >= 3 ? 0.65 : 0.50;
+      if (target.hp > 0 && target.hp / target.maxHp < thresh) triggerLoliJustice(ally);
+    } else {
+      const r = dealHeroDamage(ally, target, 1.0 + (ally.skillLv.s1 - 1) * 0.1);
+      battle.logs.push(`${t.avatar} ${ally.name} 使用 ${t.s1.name} 對 ${target.name} 造成 ${r.dmg}${r.isCrit ? '💥' : ''} 傷害`);
+      if (ally.name === '泳裝黃絲芭蔻' && Math.random() < 0.5) { battle.stench = Math.max(0, battle.stench - 1); battle.logs.push('💧 水槍連射洗去 1 點惡臭值！'); }
+      if (ally.name === '黃絲芭蔻' && Math.random() < 0.3) { battle.stench = Math.max(0, battle.stench - 0.5); }
+    }
+  } else if (skNum === 3) {
+    let cd = t.s3.cd || 4;
+    if (ally.name === '黃建國' && ally.skillLv.s3 >= 2) cd -= 1;
+    ally.s3Cd = Math.max(1, cd);
+    if (ally.name === '黃建國') {
+      let mult = 1.15 + (ally.skillLv.s3 >= 2 ? 0.15 : 0) + (ally.constellation >= 1 ? 1.0 : 0);
+      const stunChance = 0.45 + (ally.skillLv.s3 >= 3 ? 0.15 : 0);
+      battle.enemies.forEach(e => {
+        if (e.hp > 0) {
+          const r = dealHeroDamage(ally, e, mult);
+          if (Math.random() < stunChance) e.stun = 1;
+          battle.logs.push(`💻 資訊電神的實力證明 對 ${e.name} 造成 ${r.dmg}${r.isCrit ? '💥' : ''} 傷害`);
+        }
+      });
+      if (ally.cunZhi > 0) triggerLoliJustice(ally);
+    } else if (ally.name === '黃絲芭蔻' || ally.name === '泳裝黃絲芭蔻') {
+      const healPct = ally.name === '泳裝黃絲芭蔻' ? 0.3 : 0.25;
+      battle.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(getEffectiveMaxHp(a), a.hp + Math.round(getEffectiveMaxHp(a) * healPct)); });
+      battle.stench = Math.max(0, battle.stench - (ally.name === '泳裝黃絲芭蔻' ? 2 : 1.5));
+      if (ally.name === '泳裝黃絲芭蔻') battle.enemies.forEach(e => { if (e.hp > 0) dealHeroDamage(ally, e, 1.85); });
+      battle.logs.push(`✨ ${ally.name} 施放 ${t.s3.name}！全隊回血並淨化惡臭值！`);
+    } else {
+      battle.enemies.forEach(e => { if (e.hp > 0) { const r = dealHeroDamage(ally, e, 1.45); if (Math.random() < 0.4) e.stun = 1; battle.logs.push(`${t.avatar} ${ally.name} ${t.s3.name} 對 ${e.name} 造成 ${r.dmg} 傷害`); } });
+      if (ally.name === '阿強') battle.allies.forEach(a => { if (a.hp > 0) a.shield = 2; });
+    }
+  }
+
+  // Post-attack passives
+  if (ally.name === '黃建國' && ally.constellation >= 4) { battle.stench = Math.max(0, battle.stench - 1); }
+  battle.allies.forEach(a => {
+    if (a.hp > 0 && a.name === '黃建國' && a.constellation >= 3 && a !== ally && Math.random() < 0.5) a.senren = Math.min(20, a.senren + 1);
+  });
+
+  // Check wave clear
+  if (battle.enemies.every(e => e.hp <= 0)) {
+    if (battle.waveIdx + 1 < battle.stage.waves.length) {
+      battle.waveIdx += 1;
+      battle.enemies = battle.stage.waves[battle.waveIdx].map(e => ({ ...e, maxHp: e.hp, cdNow: e.cd, stun: 0, actedThisTurn: false }));
+      battle.targetEnemyIdx = 0; battle.logs.push(`🌊 進入第 ${battle.waveIdx + 1} 波！（惡臭值延續）`);
+      renderMain(); return;
+    } else { finishBattle(true); return; }
+  }
+
+  // Enemy intrinsic action countdown
+  battle.enemies.forEach(e => {
+    if (e.hp > 0 && !e.actedThisTurn && e.stun <= 0) {
+      e.cdNow -= 1;
+      if (e.cdNow <= 0) {
+        e.actedThisTurn = true;
+        performEnemyAttack(e);
+      }
+    }
+  });
+
+  if (battle.allies.every(a => a.hp <= 0) || battle.stench >= 10) finishBattle(false);
+  else renderMain();
+}
+
+function performEnemyAttack(enemy) {
+  const alive = battle.allies.filter(a => a.hp > 0);
+  if (alive.length === 0) return;
+  const targets = enemy.aoe ? alive : [alive[Math.floor(Math.random() * alive.length)]];
+  const cal = getCalendarInfo(state.gameMins);
+  const winterResist = cal.seasonKey === '冬' ? 0.85 : 1.0;
+
+  targets.forEach(t => {
+    let dmgMult = 1;
+    if (t.cunZhi > 0) dmgMult -= (t.skillLv.s2 >= 2 ? 0.2 : 0.1);
+    if (t.shield > 0) dmgMult -= 0.3;
+    const dmg = Math.max(1, Math.round((enemy.atk - t.def * 0.25) * dmgMult));
+    t.hp -= dmg;
+    if (t.name === '黃建國' && t.cunZhi > 0) {
+      const cap = t.constellation >= 3 ? 20 : 5;
+      t.senren = Math.min(cap, t.senren + 1);
+    }
+    const stenchAdd = (enemy.aoe ? (1 / 3) : 1) * winterResist;
+    battle.stench = Math.min(10, +(battle.stench + stenchAdd).toFixed(2));
+  });
+  battle.logs.push(`💥 ${enemy.name} 發動${enemy.aoe ? '全體' : '單體'}攻擊！惡臭值上升至 ${battle.stench.toFixed(1)}`);
+
+  // Trigger 黃建國 S2 passive on stench gain
+  battle.allies.forEach(a => {
+    if (a.hp > 0 && a.name === '黃建國') {
+      if (!a.cleansedThisTurn || a.constellation >= 4) {
+        a.cleansedThisTurn = true;
+        a.cunZhi = Math.max(a.cunZhi, a.skillLv.s2 >= 2 ? 3 : 2);
+        battle.logs.push(`🛡️ 黃建國觸發「寸止大法師」：獲得寸止(${a.cunZhi}T)！`);
+      }
+    }
+    a.hp = Math.min(a.hp, getEffectiveMaxHp(a));
+  });
+}
+
+function endPlayerTurn() {
+  battle.turn += 1;
+  battle.allies.forEach(a => {
+    if (a.s3Cd > 0) a.s3Cd -= 1;
+    if (a.cunZhi > 0) a.cunZhi -= 1;
+    if (a.atkBuff > 0) a.atkBuff -= 1;
+    if (a.shield > 0) a.shield -= 1;
+    a.cleansedThisTurn = false;
+    if (a.hp > 0 && a.name === '黃絲芭蔻') battle.stench = Math.max(0, +(battle.stench - 0.5).toFixed(2));
+  });
+  battle.enemies.forEach(e => {
+    if (e.stun > 0) e.stun -= 1;
+    e.actedThisTurn = false;
+    e.cdNow = e.cd;
+  });
+  if (battle.turn > 30) finishBattle(false);
+  else renderMain();
+}
+
+function finishBattle(win) {
+  if (win) {
+    if (!state.clearedStages.includes(battle.stage.id)) state.clearedStages.push(battle.stage.id);
+    const dropMult = 1 + state.bank.node3DropLv * 0.1;
+    const v = Math.round((1000 + Math.floor(Math.random() * 899) + 101) * battle.stage.mult * dropMult);
+    state.veggies += v;
+    const poolDrops = [
+      ['精緻醬料', 1.0, Math.round((5 + (Math.random() < 0.2 ? 1 : 0)) * dropMult)],
+      ['肉芽孢子', 0.8, Math.round(3 * dropMult)],
+      ['精緻稠漿', 0.4, Math.round(1 * dropMult)],
+      ['身才晶液', 0.2, Math.round(1 * dropMult)],
+      ['解放種子', 0.7, Math.round(1 * dropMult)],
+      ['聖水', 0.7, Math.round(1 * dropMult)]
+    ].filter(d => Math.random() < d[1]).slice(0, 4); // max 4 drop types per doc
+    poolDrops.forEach(([k, , q]) => { state.items[k] += q; });
+    saveState(); renderHUD();
+    showModal('🎉 戰鬥勝利！', `
+      <p>成功通關 <b>${battle.stage.name}</b>！</p>
+      <div class="card-box">
+        <div>🥕 蔬菜棒 ×${v.toLocaleString()}</div>
+        ${poolDrops.map(([k, , q]) => `<div>📦 ${k} ×${q}</div>`).join('')}
+      </div>
+      <button class="primary" style="width:100%; margin-top:14px;" onclick="closeModal()">確定</button>
+    `);
+  } else {
+    alert('💀 戰鬥失敗！（全滅 / 超過30回合 / 惡臭值達10）');
+  }
+  battle = null; renderMain();
+}
+
+function openBattlePauseModal() {
+  showModal('⏸ 戰鬥暫停 — 狀態檢視', `
+    <div style="margin-bottom:12px;"><b>回合：</b>${battle.turn}/30 ｜ <b>惡臭值：</b>${battle.stench.toFixed(1)}/10</div>
+    <div class="card-box" style="margin-bottom:12px;">
+      <b>我方狀態</b>
+      ${battle.allies.map(a => `<div class="muted" style="font-size:0.8rem;">• ${a.name}：HP ${Math.max(0,Math.round(a.hp))}/${getEffectiveMaxHp(a)} ${a.stenchImmune?'[惡臭免疫]':''} ${a.cunZhi>0?`[寸止 ${a.cunZhi}T]`:''} ${a.senren>0?`[千恋*万花×${a.senren}]`:''} ${a.atkBuff>0?`[攻擊提升 ${a.atkBuff}T]`:''}</div>`).join('')}
+    </div>
+    <div class="card-box" style="margin-bottom:14px;">
+      <b>敵方狀態</b>
+      ${battle.enemies.map(e => `<div class="muted" style="font-size:0.8rem;">• ${e.name}：HP ${Math.max(0,Math.round(e.hp))}/${e.maxHp} ${e.stun>0?`[暈眩 ${e.stun}T]`:''}</div>`).join('')}
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="primary" onclick="closeModal()">繼續戰鬥</button>
+      <button onclick="const id=battle.stage.id; closeModal(); startBattle(id);">🔄 重新戰鬥</button>
+      <button class="danger" onclick="battle=null; closeModal(); renderMain();">退出戰鬥</button>
+    </div>
+  `);
+}
+
+// ==================== 淺草寺 & 王道銀行 ====================
+function renderTemple(root) {
+  const now = Date.now();
+  const grasses = [
+    { id: 'crazy', name: '風狂草', price: 10000, desc: '雷普PY獸效率×2，持續5分鐘（冷卻7分鐘）。', dur: 300, cd: 420 },
+    { id: 'straight', name: '衣直草', price: 5000, desc: '蔬菜棒收益×1.2，持續3分鐘（冷卻5分鐘）。', dur: 180, cd: 300 },
+    { id: 'green', name: '青青草', price: 80000, desc: '下次超市購物67折（冷卻3分鐘）。', dur: 0, cd: 180 }
+  ];
+  root.innerHTML = `
+    <div class="grid-2">
+      <div class="card">
+        <h2>⛩️ 淺草寺 — 草祀神明</h2>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
+          ${grasses.map(g => {
+            const cdLeft = Math.max(0, Math.ceil(((state.cooldowns['temple_' + g.id] || 0) - now) / 1000));
+            return `<div class="card-box" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+              <div><h3>${g.name} <span style="color:var(--amber-text);">🥕 ${g.price.toLocaleString()}</span></h3><div class="muted">${g.desc}</div></div>
+              <button class="primary" ${state.veggies < g.price || cdLeft > 0 ? 'disabled' : ''} onclick="buyTempleGrass('${g.id}', ${g.price}, ${g.dur}, ${g.cd})">${cdLeft > 0 ? `${cdLeft}s` : '草祀'}</button>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <h2>🙏 祈禱功能</h2>
+        <p class="muted">每個帳號僅限一次，免費自選獲得一位普池角色！（2 級草解鎖征途時即可領取）</p>
+        ${state.freePrayUsed ? `<span class="mini-pill green">✅ 您已完成祈禱</span>` : `<button class="amber" onclick="openFreePrayModal()">開啟自選普池祈禱</button>`}
+      </div>
+    </div>
+  `;
+}
+function buyTempleGrass(id, price, dur, cd) {
+  if (state.veggies < price) return;
+  state.veggies -= price; state.cooldowns['temple_' + id] = Date.now() + cd * 1000;
+  if (id === 'crazy') state.buffs.crazyGrassUntil = Date.now() + dur * 1000;
+  if (id === 'straight') state.buffs.straightGrassUntil = Date.now() + dur * 1000;
+  if (id === 'green') state.buffs.greenGrassActive = true;
+  saveState(); renderHUD(); renderMain();
+}
+
+function renderBank(root) {
+  const b = state.bank;
+  const hungerPrice = Math.ceil((10000 + 11451.4 * (b.hungerLv + 1)) / 10000) * 10000;
+  root.innerHTML = `
+    <div class="grid-2">
+      <div class="card">
+        <h2>🏦 王道銀行 — 技能節點</h2>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
+          <div class="card-box"><b>減緩飢餓速度 (${b.hungerLv}/10)</b> — 目前 -${b.hungerLv}%
+            <div style="margin-top:8px;"><button class="primary sm" ${b.hungerLv >= 10 || state.veggies < hungerPrice ? 'disabled' : ''} onclick="upgradeBank('hunger', ${hungerPrice})">${b.hungerLv >= 10 ? '已滿級' : `升級 (🥕 ${hungerPrice.toLocaleString()})`}</button></div>
+          </div>
+          <div class="card-box"><b>OP系統解鎖</b> — ${b.opUnlocked ? '✅ 已解鎖' : '🥕 100,000'}
+            ${!b.opUnlocked ? `<div style="margin-top:8px;"><button class="primary sm" ${state.veggies < 100000 ? 'disabled' : ''} onclick="upgradeBank('op', 100000)">解鎖</button></div>` : ''}
+          </div>
+          <div class="card-box"><b>第一節點：解鎖「解放種子」「聖水」合成</b> — ${b.node1 ? '✅ 已解鎖' : '🥕 150,000'}
+            ${b.opUnlocked && !b.node1 ? `<div style="margin-top:8px;"><button class="primary sm" ${state.veggies < 150000 ? 'disabled' : ''} onclick="upgradeBank('node1', 150000)">啟用</button></div>` : ''}
+          </div>
+          <div class="card-box"><b>第二節點：合成效率 (${100 + b.node2Lv*10}%/300%)</b>
+            <div style="margin-top:8px;">
+              ${b.node1 && !b.node2Enabled ? `<button class="primary sm" ${state.veggies < 100000 ? 'disabled' : ''} onclick="upgradeBank('node2Enable', 100000)">啟用 (10萬)</button>` : ''}
+              ${b.node2Enabled && b.node2Lv < 20 ? `<button class="primary sm" ${state.veggies < 20000 ? 'disabled' : ''} onclick="upgradeBank('node2Lv', 20000)">+10% (2萬)</button>` : ''}
+            </div>
+          </div>
+          <div class="card-box"><b>第三節點：戰鬥掉落數量 (${100 + b.node3DropLv*10}%/200%)</b>
+            <div style="margin-top:8px;">
+              ${b.node2Lv >= 20 && !b.node3Enabled ? `<button class="primary sm" ${state.veggies < 150000 ? 'disabled' : ''} onclick="upgradeBank('node3Enable', 150000)">啟用 (15萬)</button>` : ''}
+              ${b.node3Enabled && b.node3DropLv < 10 ? `<button class="primary sm" ${state.veggies < 60000 ? 'disabled' : ''} onclick="upgradeBank('node3Drop', 60000)">掉落數量+10% (6萬)</button>` : ''}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>📦 倉庫與合成系統</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin:12px 0;">
+          <button ${state.items['冷藏咖哩'] < 1 ? 'disabled' : ''} onclick="eatWarehouse('冷藏咖哩')">食用 冷藏咖哩 (${state.items['冷藏咖哩']})</button>
+          <button ${state.items['迎賓飲料（昏睡紅茶）'] < 1 ? 'disabled' : ''} onclick="eatWarehouse('迎賓飲料（昏睡紅茶）')">食用 昏睡紅茶 (${state.items['迎賓飲料（昏睡紅茶）']})</button>
+        </div>
+        <hr class="divider">
+        <h3>⚗️ 合成配方 (每次消耗 🥕 2,000)</h3>
+        <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+          <button ${!b.node1 || state.veggies < 2000 || state.items['精緻醬料'] < 5 || state.items['肉芽孢子'] < 2 ? 'disabled' : ''} onclick="craftItem('seed')">合成 解放種子 (醬料×5, 孢子×2)</button>
+          <button ${!b.node1 || state.veggies < 2000 || state.items['精緻醬料'] < 7 || state.items['精緻稠漿'] < 2 ? 'disabled' : ''} onclick="craftItem('water')">合成 聖水 (醬料×7, 稠漿×2)</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function upgradeBank(type, cost) {
+  if (state.veggies < cost) return;
+  state.veggies -= cost;
+  if (type === 'hunger') state.bank.hungerLv += 1;
+  if (type === 'op') state.bank.opUnlocked = true;
+  if (type === 'node1') state.bank.node1 = true;
+  if (type === 'node2Enable') state.bank.node2Enabled = true;
+  if (type === 'node2Lv') state.bank.node2Lv += 1;
+  if (type === 'node3Enable') state.bank.node3Enabled = true;
+  if (type === 'node3Drop') state.bank.node3DropLv += 1;
+  saveState(); renderHUD(); renderMain();
+}
+function eatWarehouse(item) {
+  if (state.items[item] < 1) return;
+  state.items[item] -= 1;
+  if (item === '冷藏咖哩') state.satiety = Math.min(100, +(state.satiety + 5).toFixed(1));
+  if (item === '迎賓飲料（昏睡紅茶）') { state.satiety = Math.min(100, +(state.satiety + 15).toFixed(1)); state.buffs.sleepyUntil = Date.now() + 20000; }
+  saveState(); renderHUD(); renderMain();
+}
+function craftItem(type) {
+  if (state.veggies < 2000) return;
+  state.veggies -= 2000;
+  const eff = 1 + state.bank.node2Lv * 0.1;
+  const qty = Math.floor(eff) + (Math.random() < (eff % 1) ? 1 : 0);
+  if (type === 'seed') { state.items['精緻醬料'] -= 5; state.items['肉芽孢子'] -= 2; state.items['解放種子'] += qty; }
+  if (type === 'water') { state.items['精緻醬料'] -= 7; state.items['精緻稠漿'] -= 2; state.items['聖水'] += qty; }
+  saveState(); renderHUD(); renderMain();
+}
+
+// ==================== 成就 & 物品圖鑑 ====================
+function renderAchievements(root) {
+  root.innerHTML = `<div class="card"><h2>🏆 成就系統</h2><div class="grid-2" style="margin-top:14px;">${ACHIEVEMENTS.map(a => {
+    const done = a.check(state), claimed = state.claimedAch.includes(a.id);
+    return `<div class="card-box" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+      <div><b>${a.title}</b><div class="muted">${a.rewardText}</div></div>
+      ${claimed ? '<span class="mini-pill green">✅ 已領取</span>' : done ? `<button class="primary sm" onclick="claimAch('${a.id}')">領取</button>` : '<span class="muted">未達成</span>'}
+    </div>`;
+  }).join('')}</div></div>`;
+}
+function claimAch(id) {
+  const a = ACHIEVEMENTS.find(x => x.id === id);
+  if (!a || state.claimedAch.includes(id) || !a.check(state)) return;
+  a.give(state); state.claimedAch.push(id); saveState(); renderHUD(); renderMain();
+}
+function renderCodex(root) {
+  root.innerHTML = `
+    <div class="grid-2">
+      <div class="card">
+        <h2>🎒 持有物品圖鑑</h2>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+          ${Object.entries(state.items).map(([k, v]) => `<span class="mini-pill slate">${k}：<b>${v}</b></span>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <h2>📖 怪物圖鑑</h2>
+        <h3>小怪</h3><p class="muted">異變的PY獸、狂亂的菊花、頂級楚男、墮落的天屎、KBS三人組 (金、暴力、性)</p>
+        <h3>Boss</h3><p class="muted">阿斯莫德、我修院、佐々木淳平、YJSNPI (野獣先輩)、GO (豪)、伊藤文學（淫夢之父）</p>
+      </div>
+    </div>
+  `;
+}
+
+// ==================== STORY MODAL & ULTRA-SHORT S2 RECOVERY CODE ====================
+function showStoryModal() {
+  state.introSeen = true; saveState();
+  showModal('📖 西元 114514 年・下北澤末日檔案', `
+    <p style="margin-top:0; font-weight:700; color:#0f172a;">西元 114514 年，夏，8/10 日，地球被野獸星球機動艦隊攻佔。空氣中瀰漫著惡臭，地球人的統治敲起了喪鐘⋯⋯⋯⋯</p>
+    <p>然而，有一個男人，他自稱是耶穌基督在世，將地球上僅存的那座孤城放入了他的夢中。</p>
+    <p style="font-weight:700; color:var(--indigo-text);">而你，是這座城市——下北澤——的一位ホモ。</p>
+    <div class="card-box" style="margin:16px 0;">
+      <div style="font-weight:700; color:#0f172a; margin-bottom:6px;">🗺️ 設施解鎖進度</div>
+      <div style="font-size:0.84rem; line-height:1.8; color:#334155;">
+        • <b>1 級草</b>：淺草牧場（雷普 PY 獸賺蔬菜棒）、淺草超市<br>
+        • <b>2 級草</b>：征途系統（招募、訓練、戰鬥）+ <b>免費自選普池祈禱</b><br>
+        • <b>5 級草</b>：王道銀行（減緩飢餓、OP 技能節點、合成倉庫）<br>
+        • <b>10 級草</b>：淺草寺（風狂草、衣直草、青青草）
+      </div>
+    </div>
+    <button class="primary" style="width:100%; height:44px;" onclick="closeModal()">開始下北澤的日常！</button>
+  `);
+}
+
+const ITEM_KEYS = Object.keys(createDefaultState().items);
+const HERO_KEYS = Object.keys(HERO_TEMPLATES);
+const STAGE_IDS = STAGES.map(s => s.id);
+const ACH_IDS = ACHIEVEMENTS.map(a => a.id);
+function writeVarint(buf, n) { n = Math.max(0, Math.floor(n)); while (n >= 0x80) { buf.push((n & 0x7f) | 0x80); n = Math.floor(n / 128); } buf.push(n & 0x7f); }
+function readVarint(bytes, ref) { let res = 0, shift = 1; while (ref.i < bytes.length) { const b = bytes[ref.i++]; res += (b & 0x7f) * shift; if (!(b & 0x80)) break; shift *= 128; } return res; }
+
+function encodeShortSave(s) {
+  const buf = [];
+  const items = []; ITEM_KEYS.forEach((k, i) => { if (s.items[k]) items.push([i, s.items[k]]); });
+  const heroes = []; HERO_KEYS.forEach((k, i) => { const h = s.heroes[k]; if (h) heroes.push([i, h.levelUps.atk, h.levelUps.hp, h.levelUps.def, h.levelUps.crit, h.levelUps.critDmg, h.skillLv.s1-1, h.skillLv.s2-1, h.skillLv.s3-1, h.constellation, h.soul]); });
+  const hasCore = s.veggies > 0 || s.grassLevel > 1 || s.grassHits > 0 || Math.round(s.satiety) < 100 || s.gameMins > 0;
+  const hasMeta = (s.best20s || 0) > 0 || s.freePrayUsed || s.keys.join('') !== 'dfjk';
+  const hasProg = s.team.length > 0 || s.clearedStages.length > 0 || s.claimedAch.length > 0;
+  let flags = (hasCore?1:0) | (hasMeta?2:0) | (items.length?4:0) | (heroes.length?8:0) | (hasProg?16:0);
+  buf.push(flags);
+  if (hasCore) { writeVarint(buf, s.veggies); writeVarint(buf, Math.round(s.satiety)); writeVarint(buf, s.grassLevel - 1); writeVarint(buf, s.grassHits); writeVarint(buf, Math.floor(s.gameMins / 60)); }
+  if (hasMeta) { writeVarint(buf, s.best20s || 0); buf.push(s.freePrayUsed ? 1 : 0); s.keys.forEach(c => buf.push(c.charCodeAt(0))); }
+  if (items.length) { writeVarint(buf, items.length); items.forEach(([i, v]) => { writeVarint(buf, i); writeVarint(buf, v); }); }
+  if (heroes.length) {
+    writeVarint(buf, heroes.length);
+    heroes.forEach(arr => {
+      writeVarint(buf, arr[0]); let m = 0; for (let j = 1; j <= 10; j++) if (arr[j] > 0) m |= (1 << (j - 1));
+      writeVarint(buf, m); for (let j = 1; j <= 10; j++) if (arr[j] > 0) writeVarint(buf, arr[j]);
+    });
+  }
+  if (hasProg) {
+    const tIds = s.team.map(n => HERO_KEYS.indexOf(n)).filter(i => i >= 0);
+    writeVarint(buf, tIds.length); tIds.forEach(i => writeVarint(buf, i));
+    let stM = 0; s.clearedStages.forEach(id => { const i = STAGE_IDS.indexOf(id); if (i >= 0) stM |= (1 << i); }); writeVarint(buf, stM);
+    let aM = 0; s.claimedAch.forEach(id => { const i = ACH_IDS.indexOf(id); if (i >= 0) aM |= (1 << i); }); writeVarint(buf, aM);
+  }
+  let bin = ''; buf.forEach(x => bin += String.fromCharCode(x));
+  return 'S2-' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodeShortSave(code) {
+  const b64 = code.trim().slice(3).replace(/-/g, '+').replace(/_/g, '/');
+  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), ref = { i: 0 };
+  const s = createDefaultState(); s.introSeen = true;
+  const flags = bytes[ref.i++] || 0;
+  if (flags & 1) { s.veggies = readVarint(bytes, ref); s.satiety = readVarint(bytes, ref); s.grassLevel = readVarint(bytes, ref) + 1; s.grassHits = readVarint(bytes, ref); s.gameMins = readVarint(bytes, ref) * 60; }
+  if (flags & 2) { s.best20s = readVarint(bytes, ref); s.freePrayUsed = !!bytes[ref.i++]; s.keys = [0,1,2,3].map(() => String.fromCharCode(bytes[ref.i++])); }
+  if (flags & 4) { const cnt = readVarint(bytes, ref); for (let k = 0; k < cnt; k++) { const i = readVarint(bytes, ref), v = readVarint(bytes, ref); if (ITEM_KEYS[i]) s.items[ITEM_KEYS[i]] = v; } }
+  if (flags & 8) {
+    const cnt = readVarint(bytes, ref);
+    for (let k = 0; k < cnt; k++) {
+      const idx = readVarint(bytes, ref), m = readVarint(bytes, ref), v = [];
+      for (let j = 0; j < 10; j++) v.push((m & (1 << j)) ? readVarint(bytes, ref) : 0);
+      if (HERO_KEYS[idx]) s.heroes[HERO_KEYS[idx]] = { levelUps: { atk: v[0], hp: v[1], def: v[2], crit: v[3], critDmg: v[4] }, seeds: { atk: 0, hp: 0, def: 0, critDmg: 0 }, skillLv: { s1: v[5]+1, s2: v[6]+1, s3: v[7]+1 }, constellation: v[8], soul: v[9], weaponId: null };
+    }
+  }
+  if (flags & 16) {
+    const tc = readVarint(bytes, ref); for (let k = 0; k < tc; k++) { const n = HERO_KEYS[readVarint(bytes, ref)]; if (n) s.team.push(n); }
+    const stM = readVarint(bytes, ref); STAGE_IDS.forEach((id, i) => { if (stM & (1 << i)) s.clearedStages.push(id); });
+    const aM = readVarint(bytes, ref); ACH_IDS.forEach((id, i) => { if (aM & (1 << i)) s.claimedAch.push(id); });
+  }
+  return s;
+}
+
+function openSettingsModal() {
+  const code = encodeShortSave(state);
+  showModal('⚙️ 設定與超短找回碼', `
+    <div style="margin-bottom:16px;">
+      <div style="font-weight:700; margin-bottom:6px;">🎹 音遊軌道按鍵（4個不重複英文字母）</div>
+      <div style="display:flex; gap:8px;">
+        <input id="keyInput" value="${state.keys.join('')}" maxlength="4" style="flex:1; padding:8px 12px; border:1px solid var(--border-strong); border-radius:10px; font-size:1rem; letter-spacing:0.25em; text-transform:uppercase;" />
+        <button class="primary" onclick="saveKeySettings()">套用</button>
+      </div>
+    </div>
+    <hr class="divider">
+    <div style="margin-bottom:16px;">
+      <div style="font-weight:700; margin-bottom:4px;">💾 超短找回碼（目前僅 ${code.length} 字元）</div>
+      <textarea id="saveCodeBox" readonly style="width:100%; height:62px; background:var(--surface-subtle); color:var(--navy); font-family:monospace; font-size:0.95rem; border:1px solid var(--border-strong); border-radius:10px; padding:10px; word-break:break-all;">${code}</textarea>
+      <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+        <button class="primary" onclick="navigator.clipboard.writeText(document.getElementById('saveCodeBox').value).then(()=>alert('已複製找回碼！'))">📋 一鍵複製</button>
+        <button onclick="importSave()">📥 輸入找回碼</button>
+        <button class="danger" onclick="if(confirm('確定重置所有進度？')){localStorage.removeItem('shimokitazawa_rpg_v3'); location.reload();}">重置存檔</button>
+      </div>
+    </div>
+  `);
+}
+function saveKeySettings() {
+  const val = document.getElementById('keyInput').value.toLowerCase().trim();
+  if (val.length !== 4 || new Set(val).size !== 4) return alert('請輸入 4 個不重複的按鍵！');
+  state.keys = val.split(''); saveState(); renderMain(); alert('按鍵已更新！');
+}
+function importSave() {
+  const code = prompt('請貼上找回碼（S2-...）：'); if (!code) return;
+  try { state = decodeShortSave(code); saveState(); renderHUD(); renderNav(); renderMain(); closeModal(); alert('找回成功！'); }
+  catch (e) { alert('找回碼格式錯誤！'); }
+}
+
+function showModal(title, html) {
+  document.getElementById('modalRoot').innerHTML = `<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modal-head"><h3>${title}</h3><button class="modal-close-btn" onclick="closeModal()">× 關閉</button></div><div class="modal-body">${html}</div></div></div>`;
+}
+function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
+
+renderHUD(); renderNav(); renderMain();
+if (!state.introSeen) showStoryModal();
+</script>
+</body>
+</html>
