@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>INMU KING — 專屬 4K 節奏音遊（試作版）</title>
+<style>
+  :root {
+    --bg: #070a12;
+    --surface: #0f172a;
+    --surface-2: #1e293b;
+    --border: rgba(255, 255, 255, 0.1);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --gold: #f59e0b;
+    --gold-hi: #fde68a;
+    --cyan: #38bdf8;
+    --cyan-hi: #bae6fd;
+    --green: #10b981;
+    --red: #ef4444;
+    --purple: #a855f7;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  }
+  .app {
+    position: relative; width: 100vw; height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 18%, #1a1f36 0%, #090d18 60%, #04060c 100%);
+  }
+
+  .overlay-screen {
+    position: absolute; inset: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; background: rgba(7, 10, 18, 0.86); backdrop-filter: blur(10px);
+    overflow-y: auto;
+  }
+  .overlay-screen.hidden { display: none; }
+  .panel {
+    width: 100%; max-width: 760px;
+    background: linear-gradient(160deg, rgba(15, 23, 42, 0.96), rgba(9, 13, 24, 0.98));
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 20px; padding: 26px 28px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(245, 158, 11, 0.08);
+  }
+  .title-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45);
+    color: var(--gold-hi); font-size: 0.76rem; font-weight: 800;
+    padding: 3px 10px; border-radius: 999px; letter-spacing: 0.06em;
+  }
+  .song-title {
+    margin: 10px 0 4px; font-size: 1.9rem; font-weight: 900; letter-spacing: 0.02em;
+    background: linear-gradient(90deg, #fde68a, #f59e0b, #38bdf8);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .song-sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 18px; }
+
+  .diff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+  @media (max-width: 640px) { .diff-grid { grid-template-columns: 1fr; } }
+  .diff-card {
+    background: rgba(30, 41, 59, 0.55); border: 2px solid var(--border);
+    border-radius: 14px; padding: 14px; cursor: pointer; transition: all 0.15s; text-align: left;
+  }
+  .diff-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.28); }
+  .diff-card.active.normal { border-color: var(--green); background: rgba(16, 185, 129, 0.14); box-shadow: 0 0 20px rgba(16,185,129,0.2); }
+  .diff-card.active.hard { border-color: var(--gold); background: rgba(245, 158, 11, 0.14); box-shadow: 0 0 20px rgba(245,158,11,0.22); }
+  .diff-card.active.master { border-color: var(--purple); background: rgba(168, 85, 247, 0.16); box-shadow: 0 0 20px rgba(168,85,247,0.25); }
+  .diff-name { font-size: 1rem; font-weight: 900; display: flex; justify-content: space-between; align-items: center; }
+  .diff-lv { font-size: 0.78rem; padding: 2px 8px; border-radius: 6px; font-weight: 800; }
+  .lv-normal { background: var(--green); color: #052e16; }
+  .lv-hard { background: var(--gold); color: #1c1917; }
+  .lv-master { background: var(--purple); color: #fff; }
+  .diff-meta { font-size: 0.78rem; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  .diff-best { font-size: 0.76rem; color: var(--gold-hi); font-weight: 700; margin-top: 6px; }
+
+  .settings-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px;
+    background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px; margin: 14px 0;
+  }
+  .setting-item label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+  .setting-row { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 700; }
+  input[type="range"] { flex: 1; accent-color: var(--gold); cursor: pointer; }
+  input[type="text"] {
+    width: 100px; background: #090d18; border: 1px solid var(--border); color: var(--gold-hi);
+    padding: 5px 8px; border-radius: 8px; font-family: monospace; font-size: 0.95rem;
+    letter-spacing: 0.25em; text-transform: uppercase; text-align: center;
+  }
+
+  button {
+    font-family: inherit; cursor: pointer; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); padding: 10px 16px;
+    border-radius: 12px; font-weight: 700; font-size: 0.9rem; transition: all 0.14s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  button:hover:not(:disabled) { background: #334155; border-color: rgba(255,255,255,0.28); }
+  button:active:not(:disabled) { transform: scale(0.98); }
+  button.play-btn {
+    width: 100%; padding: 14px; font-size: 1.08rem; font-weight: 900; border: none;
+    background: linear-gradient(135deg, #f59e0b, #ea580c); color: #0b0d14;
+    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
+  }
+  button.play-btn:hover { background: linear-gradient(135deg, #fbbf24, #f59e0b); }
+  button.toggle-on { background: rgba(56, 189, 248, 0.2); border-color: var(--cyan); color: var(--cyan-hi); }
+
+  .audio-status {
+    font-size: 0.8rem; margin: 10px 0 14px; padding: 8px 12px; border-radius: 10px;
+    background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #6ee7b7;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  .audio-status.loading { background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.3); color: var(--gold-hi); }
+  .audio-status.error { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+
+  .game-hud {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 15;
+    padding: 10px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    background: linear-gradient(180deg, rgba(7,10,18,0.92), rgba(7,10,18,0));
+    pointer-events: none;
+  }
+  .game-hud > * { pointer-events: auto; }
+  .hud-score { font-size: 1.65rem; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; color: var(--gold-hi); }
+  .hud-acc { font-size: 0.88rem; font-weight: 700; color: var(--cyan-hi); font-variant-numeric: tabular-nums; }
+  .hud-center { flex: 1; max-width: 440px; text-align: center; }
+  .section-pill {
+    display: inline-block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em;
+    padding: 2px 10px; border-radius: 999px; background: rgba(245,158,11,0.18); color: var(--gold-hi);
+    border: 1px solid rgba(245,158,11,0.4); margin-bottom: 5px;
+  }
+  #waveCanvas { width: 100%; height: 26px; display: block; border-radius: 6px; }
+  #gameCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
+
+  .rank-big {
+    font-size: 4.5rem; font-weight: 900; line-height: 1; text-align: center;
+    background: linear-gradient(180deg, #fef08a, #f59e0b);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 20px rgba(245,158,11,0.45));
+  }
+  .res-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+  .res-box { background: rgba(30,41,59,0.55); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+  .res-box .k { font-size: 0.74rem; color: var(--muted); }
+  .res-box .v { font-size: 1.3rem; font-weight: 900; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .judge-breakdown { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 18px; }
+  .jb-cell { background: rgba(15,23,42,0.7); border: 1px solid var(--border); border-radius: 10px; padding: 8px 4px; text-align: center; font-size: 0.76rem; }
+  .jb-cell b { display: block; font-size: 1.05rem; margin-top: 3px; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="game-hud" id="gameHud" style="display:none;">
+    <div>
+      <div class="hud-score" id="hudScore">0000000</div>
+      <div class="hud-acc" id="hudAcc">100.00% ｜ MAX 0</div>
+    </div>
+    <div class="hud-center">
+      <div class="section-pill" id="hudSection">INMU KING</div>
+      <canvas id="waveCanvas" width="440" height="26"></canvas>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button onclick="togglePause()" style="padding:7px 12px; font-size:0.82rem;">⏸ 暫停 (ESC)</button>
+      <button onclick="restartSong()" style="padding:7px 12px; font-size:0.82rem;">🔄 重來 (R)</button>
+    </div>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="overlay-screen" id="menuOverlay">
+    <div class="panel">
+      <span class="title-badge">👑 DEDICATED 4K RHYTHM PROTOTYPE</span>
+      <h1 class="song-title">INMU KING</h1>
+      <div class="song-sub">最終選別で選ばれなかったボツ版 ｜ 全長 4:15 ｜ 實音波形瞬態解析專屬譜面（多段變速完美對拍）</div>
+
+      <div class="audio-status loading" id="audioStatus">
+        <span id="audioStatusText">⏳ 正在載入 INMU KING 音訊檔...</span>
+        <label style="cursor:pointer; font-size:0.76rem; padding:4px 10px; border-radius:8px; background:rgba(255,255,255,0.1); color:#fff;">
+          📂 改選本機 MP3<input type="file" accept="audio/*" onchange="loadLocalMp3(this)" style="display:none;" />
+        </label>
+      </div>
+
+      <div class="diff-grid" id="diffGrid"></div>
+
+      <div class="settings-grid">
+        <div class="setting-item">
+          <label>下落速度 (Hi-Speed)</label>
+          <div class="setting-row">
+            <input type="range" id="speedSlider" min="0.8" max="2.6" step="0.1" value="1.5" oninput="updateSetting('speed', this.value)" />
+            <span id="speedVal" style="min-width:40px; text-align:right;">1.5x</span>
+          </div>
+        </div>
+        <div class="setting-item">
+          <label>音畫延遲校正 (Offset)</label>
+          <div class="setting-row">
+            <input type="range" id="offsetSlider" min="-150" max="150" step="5" value="0" oninput="updateSetting('offset', this.value)" />
+            <span id="offsetVal" style="min-width:52px; text-align:right;">0ms</span>
+          </div>
+        </div>
+        <div class="setting-item">
+          <label>音樂音量</label>
+          <div class="setting-row">
+            <input type="range" id="volSlider" min="0" max="1" step="0.05" value="0.7" oninput="updateSetting('vol', this.value)" />
+            <span id="volVal" style="min-width:38px; text-align:right;">70%</span>
+          </div>
+        </div>
+        <div class="setting-item">
+          <label>4 軌按鍵 (亦支援滑鼠/觸控)</label>
+          <div class="setting-row">
+            <input type="text" id="keyInput" value="DFJK" maxlength="4" onchange="updateKeys(this.value)" />
+            <button id="hitsoundBtn" class="toggle-on" onclick="toggleHitsound()" style="padding:5px 9px; font-size:0.75rem;">打擊音: 開</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button class="play-btn" id="startBtn" onclick="startGame(false)">▶ 開始演奏 INMU KING</button>
+        <button id="autoBtn" onclick="startGame(true)" style="padding:14px 18px; white-space:nowrap;" title="讓系統自動完美示範譜面與音訊同步">🤖 自動示範</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay-screen hidden" id="pauseOverlay">
+    <div class="panel" style="max-width:420px; text-align:center;">
+      <h2 style="margin-top:0;">⏸ 遊戲暫停</h2>
+      <p style="color:var(--muted); font-size:0.86rem;">按 ESC 或點擊下方按鈕繼續演奏</p>
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:16px;">
+        <button class="play-btn" onclick="togglePause()">▶ 繼續演奏</button>
+        <button onclick="restartSong()">🔄 從頭開始</button>
+        <button onclick="returnToMenu()">🏠 返回選單</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay-screen hidden" id="resultOverlay">
+    <div class="panel" style="max-width:600px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <span class="title-badge" id="resDiffBadge">HARD</span>
+          <h2 style="margin:6px 0 0;">INMU KING — 演奏結算</h2>
+        </div>
+        <div class="rank-big" id="resRank">S</div>
+      </div>
+      <div id="resSpecialBadge" style="text-align:center; margin-top:6px; font-weight:900; color:var(--gold-hi);"></div>
+      <div class="res-stats">
+        <div class="res-box"><div class="k">最終分數</div><div class="v" id="resScore" style="color:var(--gold-hi);">0</div></div>
+        <div class="res-box"><div class="k">精準度</div><div class="v" id="resAcc" style="color:var(--cyan-hi);">0%</div></div>
+        <div class="res-box"><div class="k">最大連擊</div><div class="v" id="resCombo" style="color:var(--green);">0</div></div>
+      </div>
+      <div class="judge-breakdown" id="resJudges"></div>
+      <div style="display:flex; gap:10px;">
+        <button class="play-btn" onclick="restartSong()">🔄 再挑戰一次</button>
+        <button onclick="returnToMenu()" style="padding:14px 20px; white-space:nowrap;">🏠 返回選單</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== COMPACT AUDIO-EXTRACTED CHARTS ====================
+const PACKED = {"duration":259.01,"wave":"000345555566558;;;;599;:9;<:;::;:;<;;;;;<;8885458::;:;;:;:;;:::::;8;:9;:;74569::<<;;<;<<:656777<;<<<;;;;==<;=<;<;744<227::=;;<:;<;;;<<;<<<8767:67655576656799:86<<;=<;=<;>><===<><:<<>=>=>>><<9>=9D=0000","charts":{"normal":"3ir:3,0:1,dp:3,dv:3,dq:3,ie:0,96:3,e1:3,0:1,ao:1:1c,h9:2,dp:3,hf:1,0:2,7x:3:19,gl:3,e2:2,e1:3,0:1,ec:1:y,dk:3,dv:3,dk:3,0:1,d2:1,cw:3,83:0:z,dp:2,88:3,0:1,cl:0,fb:3:2a,rl:1,0:2,7l:0,8j:2:u,ca:0:y,dd:0,bb:2,gg:0,9d:1,an:0,8e:3,bx:0:11,e7:0,kb:0,97:3,9p:0,as:3,7r:0,a6:2,dp:3,8e:1:16,fn:3,0:1,7l:2,e7:0,cf:2,8p:0,bb:1,gx:0:z,dq:0:1f,i2:0,sp:0,eo:0,7r:1,7l:0,ne:0,9c:1,8e:0,82:3,ie:0,ba:2,9p:0,fb:0,0:2,7x:2,d2:0,ah:1:27,pz:0:14,f5:3,cx:0,gm:0,9i:3,97:0,88:2,ai:0,c3:1,kz:0,0:2,fb:1:1p,kz:0,gx:0,bb:3:2a,s7:0:1g,ik:0,8v:3,hr:0:15,fb:0,kt:0,hr:0:18,g4:0:x,d2:3,fz:0,ba:2:x,d3:0,iv:0,cl:2:1p,ky:0,7x:1,an:0,8p:3:1j,jd:0,ba:2,bg:0:1d,hl:0,at:3,ed:0:1e,hw:0:21,od:1,0:2,e6:0,kt:0,a6:2,o7:1,0:2,j1:0,c3:2,8v:0,97:1,0:2,8w:0:x,d8:3,ah:0,97:2,ju:0:1s,lx:0,dw:0,jz:0,83:1,ab:0,c9:3:17,fz:0,88:2,8v:0,bb:1,7k:0,8w:3,j1:0,lm:0:13,ez:0,cl:1:10,e1:0,at:3,d2:0,pn:0:1n,kc:0,ab:1,iq:0,c3:3:z,dv:0,dq:0,p0:0:1a,gx:0,8q:2,x2:0:w,cw:1:1a,gs:0,c3:3,ft:0,e7:0,j7:0,ei:0:1b,h3:0,b5:3,l4:1,c4:0:15,fb:0,ej:0,cf:2:15,fb:0,e7:0,ei:0:2a,qy:0,e7:0,ei:0,0:3,dq:0:x,d8:1,br:0,ej:0:10,e1:0,f0:0,ei:1,0:2,ac:0,hf:1,ay:0,ej:0,zb:0,dv:0,dk:0,fn:0:v,cl:3,9u:0,w3:0,88:1:z,dq:0,me:0,kc:0:u,c9:1,b5:0,c3:3:16,fn:0:1c,h9:0,91:3:15,fc:0:1g,ij:0,cx:3,ba:0:18,g5:0,b4:3,bg:0:1f,i2:0:1a,gs:0,8q:1,hw:0,bs:3,c9:0,iv:1,ac:3,0:1,7w:0,9o:1,an:3,a6:0,d2:2,7x:1:z,dv:1,0:2,kz:1,9o:0,dp:0:y,dk:0,a6:3,9o:0,bs:1,0:2,ky:1,ai:3,ab:1,88:0,c4:1,ba:0,c3:3:1m,k6:0,c3:2,cr:0:16,fn:0,f0:0,8v:3:1b,gy:0,ei:0,dw:0,9i:1:1h,ip:0,fc:0,bm:1,bm:0,gx:0,9p:1:12,eo:0:z,dv:0,gm:0,fb:0,cx:3,9d:0,he:0,0:3,9p:3:1a,gx:0,g5:0,dp:0:18,gb:0,i8:0,9c:3,a6:0:17,fz:0,d2:3,82:0:1o,kt:0,a6:3,fy:0:v,cl:2,fh:0,7x:1,9d:0,dp:0,bs:1,f0:0,ll:1,fc:0,0:2,cl:3,dv:1,dv:3,e7:1,dp:0,r9:0,7l:2,7x:0,k0:3,l4:0,g5:3,96:0,9d:3,dq:3,me:0:15,fi:0:1e,hw:1,0:2,ac:0:17,fy:0,e1:0,fz:0,dp:0:u,ca:3,b4:0,0:2,s8:0:19,gm:0,at:1,dp:0,iv:0,8e:1,jj:0,dv:0,cr:1,9o:0,fb:0,eu:0,ej:0,7l:3,91:0,dv:0:u,c9:3,de:0,9o:2:17,fz:0,e1:0,0:2,dp:0,az:3:1e,hw:0,by:2,ji:0,83:1,gr:0,fc:0,an:1,at:0,7r:3,c3:0:2a,tu:0,c3:3,ai:0:1c,hf:0,fn:0,dp:0:z,dp:1:v,cr:3,fh:0,d3:3,ec:1,0:2,f6:3,d8:0,de:0:11,e7:0,0:2,e1:0,ay:3,7r:0,fb:2,ep:3,0:1,9i:1,82:2,hx:1,cq:3:2a,s8:1,dq:1,dp:3,0:1,82:1,ik:1,91:0,dk:1,8v:3,9o:1,g5:3,dp:3,fc:0,cq:3:10,e1:3,9j:1,dj:0,d3:3,0:0,8p:0,at:1,ah:3,ac:0:1a,gx:0,bb:1,0:2,dp:3:x,d8:0,ej:3,ez:0:1p,kz:0,8v:3,ie:0,9u:2,9o:0,8w:1,cw:0,82:3,9j:0,bg:2:2a,td:1,h9:3,ga:0,hw:0,a6:1,ji:0,c4:3,ec:0,ep:0,at:3,97:0,7q:2,cr:0,8v:1:16,ft:0:1i,j1:0,az:1,fb:0:16,fn:0,82:1,hf:0,ej:0,s8:0,c3:2,gg:0,rf:0,bm:2,an:0:2a,s2:0:1h,iq:0,eu:0,nv:0:1a,gs:0,fs:0,az:1,97:0,7r:3,e1:0:u,cf:2:1z,nv:0,i8:0,7w:2:2a,rl:0,gs:0,0:2,br:2,7l:1:1s,ls:0,jo:0,dv:0,a6:1,9o:0,7x:3,ba:0,at:2,oo:0,ju:0,9d:2,s8:0,j7:0,an:2:15,fb:0,cf:1,pn:0:1q,l5:0,7q:1,gy:0,bx:3:1b,h4:0,ah:2:15,fc:0,0:2,c3:1,gx:0,ai:3:1g,ij:0,g5:1,cw:3:x,d2:0,by:2,fb:0,dq:0:z,dp:0,at:3,j1:0,0:2,ou:0,bb:3,hq:0,97:2,8e:0,8e:1","hard":"3dr:1,50:3,dp:3,0:1,dv:3,dq:3,5t:0,cl:1,96:3,0:1,e1:3,6m:1,e2:2,79:3,0:1,dp:3,hf:1,0:2,7x:3:19,gl:3,e2:2,0:1,6x:1,74:3,ec:1,0:2,82:3,5i:1:z,dv:3,0:1,79:1,6b:3,d2:1,0:3,cw:3,83:0,82:3,0:1,5n:1,88:3,65:1,6g:3,8e:0,6x:3,0:1,6m:2,79:1,74:2,6m:1,0:2,7l:0,8j:2,5o:1,6m:0,0:2,7q:2,5n:0,bb:1,79:0,97:3,9d:0,an:2,8e:0,bx:1,5h:3,8q:0,0:2,79:1,65:2,6x:0,97:3,9p:0,0:2,as:3,5t:0,c4:2,dp:3,8e:1,0:3,9d:3,6a:1,7l:3:11,e7:0,0:2,6x:3,5i:0,8p:2,6s:0,dq:0,7q:2,6b:0,7f:1,50:2:x,d2:0,0:2,gg:0,6s:2,5h:0,0:2,6g:1,88:0,7r:3,6m:0:11,ed:0,a0:3,9c:0,8e:2,82:0,0:2,6b:2:t,c3:0,56:2,64:0,9p:2,0:0,8e:0,6x:1,74:0,dv:0,ah:1,8v:0,8e:3,8q:0,0:2,5h:3,9o:2:w,cx:0,gm:0,0:2,9i:3,97:0,88:2,ai:0,0:2,5t:2,6a:0,5h:2,a6:0,0:3,5c:2,fb:1,ei:0,6h:2,gx:0,0:3,bb:1,7f:0,ks:0,5t:3,cr:0,0:2,8v:3,8q:0,91:2,0:0,88:0,73:1,dq:0,73:3,6m:0,b5:2,g4:0,d2:1,91:0,6y:3,ba:0:x,d3:2,8v:0,a0:1,64:3,6h:0,9o:1,5t:2,5h:0,7x:1,an:0,79:3,9u:0,az:2,ba:0,bg:1,5z:2,bm:0,0:3,56:2,5n:0,82:3,6b:0,7f:1,ah:0,0:2,a6:1,7f:0,6s:1,73:0,73:2,6m:0,8k:1,5n:3,a6:0,ac:1,73:0,6s:1,0:2,6x:2,c4:0,c3:2,8v:0,97:2,0:0,65:0,6g:1,9j:0,50:3,5h:0,0:2,97:2,dv:0,5z:2,0:0,88:0:z,dp:0,5z:2,7x:0:w,cw:3,73:0,83:2,ab:0:u,c9:1,56:2,at:0,88:1,73:0,d3:3,7k:0,8w:2,j1:0,bx:1,9p:0,ez:0,0:2,cl:1:10,e1:0:o,at:3,d2:0,0:2,5i:3,dp:0,6g:1,0:2,7f:0:w,cx:3,ab:0,5t:3,74:0,5t:2,c3:0,dv:0:z,dq:0,5b:3,5c:0,5n:2,8q:0,50:2,bx:0,8q:2,5h:0,ij:0,92:2:w,cw:0,79:1,9j:0:t,c3:3,a0:0,5t:2,0:0,e7:0:q,ba:1,7x:0,0:2,8j:3,5z:0,82:2,91:0:q,b5:1,79:2,79:1,6m:0:t,c4:2,0:0,fb:0,6s:1,7r:0:u,cf:3,9c:0,5z:2,0:0,e7:0,6g:1,82:0,0:3,5i:2,7q:0,6y:2,6s:0,e7:0,ei:0,0:3,dq:0,5h:2,7r:0,br:3:12,ej:0,5h:3,8k:0,64:3,8w:0,0:2,82:3,6g:1,6g:3,74:1,e7:1,ay:0,0:2,8w:3,5n:0,5n:2,to:0,0:2,dv:0,dk:0,0:2,6s:3,8v:0,cl:2,5n:0,7l:1,h3:0,65:2,0:1,5h:0,88:1,5h:3,89:0:15,fb:0,73:3,6m:0,dq:0:u,c9:3,b5:0,c3:2,6a:0,9d:1,h9:0,91:3,5z:0,9d:2,ij:0,6s:1,65:2,0:0,ba:0,8v:1,7a:0,b4:3,bg:0,56:2,cw:0,a6:1,6m:0,0:2,8q:3,9i:0,8e:2,bs:0,c9:1,50:2,73:0,6s:1,0:2,56:3,56:1,7w:0,9o:1,0:2,6h:3,73:0,79:2,6m:3,6g:0,7x:1,0:2,6m:3,79:1,dv:1,0:2,74:3,9o:0:z,dp:0,0:3,5o:2,7w:0,a6:2,9o:0,bs:1,0:2,79:2:z,dp:1,ai:3,ab:1,88:0:t,c4:1,0:2,ba:0,c3:3,5z:0,e7:0,c3:3,0:0,cr:0,5t:2,9u:0,8q:1,6a:2,8v:0,56:2:s,bs:0:12,ei:0,dw:0,9i:2,5z:0,cq:1,0:2,fc:0:r,bm:3:r,bm:0,gx:0,9p:3,5t:0,8v:2,50:0,8v:1,50:2,bm:0,a0:1,5b:3,cx:0,9d:1,6a:2,b4:0,0:3,9p:1,5n:3:q,ba:0,g5:0,0:3,5h:3,88:0,8q:1,7l:0,0:2,cq:3,5i:0,9c:2,a6:0:17,fz:0,d2:2,7f:0,7w:1,dk:0,0:2,a6:3,5b:1,an:0,cl:3,0:0,50:0,ah:2,7x:0,9d:1,dp:0,6y:3,79:0,cl:2,0:0,fn:1,5y:2,7r:0,7l:3,0:0,cl:0,73:3,6s:1,0:2,73:3,6s:1,8e:0,5t:2,0:1,6s:3,6x:0,k6:0,73:2,5c:0,a6:1,cw:3,74:2,6r:1,74:3,79:0,6m:3,9j:1,96:3,9d:0,dq:3,0:1,79:0,73:1,82:0,6h:3,91:0:q,b4:1,6s:3,0:1,ac:1,6a:3,9o:0,5c:3,8p:0,0:3,fz:0,dp:0,0:2,ca:2,b4:0,ie:0,9u:2,0:0,6a:0,ac:1,at:0,0:2,5h:2,88:0,iv:0,0:2,8e:3:1k,jj:0,0:2,dv:0,cr:3,7f:0,6x:2,an:0,0:3,eu:0,ej:0,0:2,6s:3,9u:0,dv:0:u,c9:3,0:0,de:0,9o:2,5n:0,ac:1,91:0,50:2,dp:0,az:2,0:0,5n:0:u,c9:1,by:0,5c:2:11,e6:0,0:2,83:2,5z:0,as:1,9p:0,5n:2,an:0:o,at:2,6y:0,cw:1,0:2,8v:0,74:3,6m:0,79:2:t,c3:0,ai:1,hf:0,fn:0,0:2,5h:3,88:0,73:3,6m:1,0:2,7a:2,5h:1,7l:3,7w:0,0:2,d3:3,ec:1,0:2,6b:3,8v:2,d8:0,5b:3,83:0,0:2,6m:2,7l:0,6x:3,74:0,0:2,6m:2,79:1,ba:0,8v:2,7l:0,74:3,0:1,73:1,5h:2,50:1,ac:2,7l:1,0:2,73:0,5n:3,83:2,79:1,5z:2,6x:1,5i:2,88:1,dp:3,0:1,82:0,74:1:r,bg:3,91:1,73:2,6h:1,8v:3,9o:1,g5:3,0:1,dp:3,7l:2,7r:0,0:2,6g:1,6a:3,e1:3,6y:0,6s:3,9c:0,5t:2,7a:0,0:2,5h:3,6g:1,7l:2,ah:1,0:2,ac:3,79:0,9o:3,5i:0,5t:2,0:1,6r:0,6y:3,d8:0,0:2,8k:3,5z:1,9c:0,5n:2,0:0,ai:3,ah:0,8v:3,0:0,ie:0,9u:2,9o:0,8w:1,6g:0,6g:3,82:0,9j:2:r,bg:0,5n:2,6g:3,ac:1,6y:0,0:2,as:2,6h:3,ga:0,0:3,6a:2,bm:0,a6:1,5t:2,dp:0,0:2,6s:1,5c:2,ec:0,ep:0,0:3,at:2,97:0,73:1,de:0,8v:3,5h:0,ac:2,56:0,dv:0,az:2:15,fb:0,0:3,fn:0,6s:2,6y:0,br:1,ej:0,0:3,fn:0,6y:1,5n:3,c3:0:19,gg:0,0:2,ej:0,6a:2,6m:0,0:3,bm:2,an:0,5i:3:z,dv:0,8p:3,56:0,dk:0,eu:0,0:3,f5:0,8q:2:1a,gs:0,0:2,96:1,6m:0,az:3,97:0,7r:2,e1:0,55:2,7a:0,fn:0,88:1,0:2,56:2,d2:0,7w:1,5z:2,9j:0,5n:2,6g:0,7f:3,9d:0,0:2,br:2,7l:1,d2:0,8q:2,0:0,jo:0,8q:1,55:2,a6:0,9o:1,0:3,7x:0,ba:3,at:0,5c:3,cw:0,6g:1,5t:2,e1:0,9d:1,79:0,8v:3,5o:0,6g:2,5n:0,dk:0,an:2:15,fb:0,cf:1,5i:3:s,br:0,8e:1,5c:3,ft:0,0:2,7q:1,50:2,by:0:s,bx:1,5t:3,bb:0,ah:1,50:3,ac:0,0:2,c3:1,5t:2:q,b4:0,ai:1,55:2,de:0,0:2,g5:1,cw:2,0:1,7f:0,5n:2,by:0,9u:3,5h:0,dq:0,8e:3,5b:0,at:2,5c:0,dp:0,0:2,dq:0,b4:3,5n:0,5o:2,5n:0,6g:1,5n:2,5n:0,97:1,b5:0,6a:2","master":"3dr:1,0:2,50:3,47:1,4u:3,4o:1,4u:3,4d:1,4o:3,dq:3,0:1,3p:0,50:3,4u:1,4v:2,96:3,0:1,4j:1,9i:3,6m:1,42:3,5n:1,4d:2,3p:1,3k:2,4c:1,9d:3,0:1,4j:1,cw:2,0:1,41:1,3w:2,3p:1,8v:2,41:1,4j:2,9j:3,0:1,6x:1,74:3,ab:1,41:2,82:1,5i:3,0:1,47:1,5z:2,3p:1,79:0,0:2,6b:3,8e:2,4o:1,82:0,4u:3,41:1,42:3,3j:1,4j:3,5n:1,0:2,88:3,65:1,6g:3,0:1,41:1,4d:3,6x:1,0:3,6m:3,79:1,74:2,0:1,6m:1,41:2,3k:1,3j:2,50:1,5o:2,6m:0,0:2,47:3,3j:0,5n:3,bb:0,0:2,3e:2,3v:0,97:1,9d:0,0:2,4c:2,6b:0,3j:2,4v:0,bx:1,0:2,5h:3,56:0,3k:2,4u:0,8k:3,6x:0,0:3,3e:2,5t:0,4d:2,5c:0,0:2,4o:2,64:0,5t:2:t,c4:0,0:2,3k:3,3j:0,6m:3,3q:1,4o:3,4o:1,4p:3,6a:1,0:3,41:2,3k:1,73:2,74:0,0:2,3e:3,3j:0,5i:2,4u:1,3v:2,6s:0,4j:2,4c:1,4v:2,3j:0,47:2,41:0,9p:1,0:2,50:2,8j:0,4j:2,3p:0,cr:3,6s:0,0:2,5h:2,6g:0,3k:2,4o:0,7r:3,0:0,6m:0,9o:3,4p:0,6m:1,0:2,3e:3,9c:0,3k:2,4u:0,82:3,0:0,6b:0,6m:2,5h:0,0:3,56:2,64:0,9p:3,0:0,3v:0,4j:2,6x:0,0:2,4u:2,3w:0,8e:1,3v:2,ah:0,0:3,3k:2,5b:0,8e:2,8q:0,0:2,5h:3,6b:1,3d:3,74:0,5t:2,0:0,41:0,7w:1,4p:2,9i:0,0:2,97:1,88:0,6b:2,47:0,5t:2,6a:0,47:3,47:0,3p:2,3k:0,5c:2,0:0,8p:0,6m:1,0:2,79:0,79:3,6h:0,0:3,47:2,cq:0,0:3,41:2,7a:0,7f:3,91:0,4i:3,79:0,0:2,5t:3,cr:0,0:2,8v:3,8q:0,91:2,0:0,88:0,73:1,0:2,9u:0,3w:3,73:0,0:2,6m:2,41:0,74:1,0:3,7q:0,8e:3,0:0,4u:0,88:2,91:0,6y:1,0:3,4d:2,6x:0,50:2,83:0,0:3,47:3,4o:0,a0:2,0:0,64:0,6h:1,4o:3,50:0,5t:2,5h:0,0:3,3k:2,4d:0:o,an:2,0:0,3v:0,3e:3,9u:0,6m:2,4d:0,ba:2,4u:0,6m:1,0:3,5z:2,bm:0,0:3,56:2,5n:0,4o:3,3e:0,6b:3,3v:0,3k:2,3p:0,3e:2,3e:0,3e:2,6s:0,7f:1,0:2,6s:2,3j:0,3k:2,73:0,0:3,6m:3,8k:0,5n:3,0:0,5n:0,4j:2,3k:0,6s:3,73:0,6s:1,0:2,6x:2,42:1,82:0,0:3,4o:3,3e:1,41:2,41:1,4u:2,97:0,0:2,65:3,6g:0,9j:2,47:0,6a:2,0:0,41:0,56:2,3p:0,a6:2,0:0,5z:0,3k:3,4o:0:z,dp:0,0:2,4p:3,50:0,47:2,9c:0,0:2,3k:2,73:0,83:1,0:2,ab:0,3e:2,8v:0,0:3,56:2,at:0,88:1,0:2,73:0,d3:3,0:0,7k:0,8w:2,a0:0,47:2,4u:0,41:3,7w:0,9p:2,0:0,6g:0,47:3,4c:0,3k:2,91:0,9u:2,47:0,5z:3,4u:0,4j:2,8j:0,0:2,5i:3,6s:0,6x:1,0:2,6g:0,7f:3,cx:0,0:3,41:3,6a:0,5t:3,74:0,5t:2,0:0,7w:0,47:2,41:0,9u:1,0:2,ac:0,3e:3,4i:0,65:2,5n:0,56:3,3k:0,50:2,bx:0,0:2,8q:2,5h:0,5n:2,41:0,8v:3,92:0,0:2,cw:2,79:0,9j:1,0:3,41:3,82:0,a0:1,0:2,5t:2,4d:0,9u:1,0:2,73:0,47:2,7x:0,0:2,8j:2,5z:0,0:3,82:1,91:0,0:3,3k:2,7l:0,79:1,79:3,6m:1,0:3,41:2,83:0,ah:1,4u:3,6s:0,7r:1,0:2,7w:0,4j:3,55:0,47:3,5z:0,0:2,74:1,3p:2,3e:0,6g:1,3e:3,4o:0,5i:2,7q:0,6y:3,0:0,6s:0,3k:2,6m:0,0:3,41:2,3v:0:o,an:3,0:0,9j:0,47:2,5h:0,7r:1,0:3,br:0,6b:3,41:0,47:2,5h:0,8k:1,64:3,8w:0,0:2,3v:3,47:0,6g:1,0:2,6g:3,3w:1,hf:1,0:2,ay:0,3e:2,5i:1,5n:2,0:0,5n:0,4o:2,4d:0,gg:0,0:2,47:2,9d:0,4i:2,9p:0,0:3,3v:2,6s:0,8v:3:v,cl:0,4u:3,50:0,3e:2,6x:0,3e:2,6s:0,0:2,65:2,5h:0,88:1,0:2,3v:3,5z:0,3w:3,fb:0,73:3,0:0,4v:0,50:2:n,ah:0,0:3,c9:1,3q:2,7f:0,0:3,4c:2,3k:0,47:2,41:0,bm:2,0:0,4j:0,8v:1,3v:3,91:0,4d:3,az:0,0:3,4u:2,dp:0,0:2,6s:2,65:0,ba:1,0:2,41:3,4u:0,7a:1,0:2,4u:2,6a:0,4u:3,6m:0,41:3:n,ai:0,0:3,3j:2,a6:0,6m:1,0:2,3q:3,50:0,41:3,5h:0,50:3,3e:0,bs:2,0:0,3e:0,8v:1,50:2,73:0,6s:1,0:2,56:3,56:1,3v:2,41:0,9o:1,0:2,6h:3,46:0,3w:3,6a:0,0:2,6m:3,6g:0,4d:2,3k:1,6m:3,79:1,0:2,4u:3,56:1,3v:2,74:1,0:2,9o:0,4u:3,8v:0,0:3,5o:2,7w:0,4d:3,5t:0,3p:3,5z:0,7r:3,0:0,41:1,3e:2,3v:1,3v:2,5t:1,41:3,ai:0,0:3,3v:2,6g:1,88:0:t,c4:2,0:0,ba:0,4d:2,7q:0,0:3,5z:2,3k:0,6m:2,0:0,41:0,82:1,41:2,cr:0,0:2,5t:2,4o:0,56:3,4j:0,47:2,6a:0,0:2,8v:1,47:3,cr:0,0:3,9o:1,4u:3,dw:0,0:2,9i:1,5z:2,cq:0,0:2,4p:2,an:0,0:2,3v:3,7r:0,bm:2,3e:0,dj:0,0:2,9p:2,4u:0,41:3,5t:0,50:2,8v:0,0:3,50:2,bm:0:m,a0:1,5b:3,0:0,3e:0,9j:1,9d:0,0:2,6a:2,3p:0,7f:2,0:0,9p:0,4u:3,5n:0,6g:3,4d:0,6y:2,4u:0,5h:3,88:0,0:2,8q:3,7l:0,0:2,4i:3,88:0,5i:2,0:0,3p:0,5n:2,a6:0,0:2,3k:2,7k:0,4v:2:x,d2:0,7f:3,47:0,3p:3,dk:0,0:2,a6:1,4o:3,3p:0,7l:1,cl:0,0:3,3q:3,br:0,0:2,7x:2,41:0,5c:2,dp:0,0:2,6y:3,4u:0,6a:2,8q:0,0:3,82:1,7l:2,5y:1,7r:0,7l:2,0:0,cl:3,73:0,6s:1,0:2,73:3,6s:0,3q:3,4o:0,5t:2,0:1,3k:1,4c:2,5t:0,k6:0,0:2,73:3,4j:0,3q:2,79:0,0:2,5z:3,6x:1,74:3,6r:1,74:3,79:0,6m:3,4o:1,4v:3,4c:1,4u:3,4j:1,4u:3,4d:1,4u:3,4j:1,79:0,73:3,0:0,82:0,4v:3,an:0,0:2,4c:2,6s:1,6s:3,0:1,4j:0,5t:2,41:0,3v:2,82:0,0:2,5c:3,8p:0,8q:2,79:0,dp:0,0:2,83:2,47:0,5b:2,5t:0,0:2,47:2,3e:0,6y:3,3v:0,41:2,5t:0,0:2,41:2,cl:0,0:2,at:2,5h:0,88:1,0:2,4u:2,9j:0,4i:2,8e:0,0:2,41:2,42:0,bg:2,0:0,6x:1,6y:0,cr:2,0:0,7f:0,6x:1,79:0,3e:3,3k:0,3k:2,7q:0,0:2,ej:0,0:2,6s:2,4i:0,5c:3,0:0,dv:0,c9:3,0:0,de:0,9o:2,4u:0,4p:3,6g:0,0:2,4i:2,4j:0,50:2,47:0,5b:3,47:0:p,az:3,0:0,5n:0,c9:2,0:0,by:0,3e:3,8e:1,3k:3,46:0,83:2,0:0,5z:0,as:1,0:2,9p:0,5n:2,an:0,0:2,4o:2,65:0,6y:1:w,cw:0,0:2,8v:3,74:0,0:2,6m:2,79:0,7w:1,0:2,47:3,ai:0,0:2,3j:3,dw:0,0:2,4c:3:q,bb:0,0:2,5h:3,88:0,73:1,6m:2,0:1,7a:1,5h:2,7l:3,3v:1,41:2,3w:0,97:3,0:1,9i:0,4u:2,41:0,41:3,74:1,5n:3,7l:0,0:3,3p:2,9p:0,6m:2,7l:0,0:2,3j:3,3e:0,74:2,6m:0,0:3,4c:3,41:0,3q:2,6g:1,4o:3,47:1,7l:0,0:2,74:3,73:2,4u:1,5n:2,6b:1,41:2,7l:1,0:2,73:3,5n:1,83:3,79:1,0:2,5z:2,3j:0,3e:2,41:1,4p:2,50:1,6r:0,6y:3,0:1,82:2,74:1,79:3,47:1,5h:3,3k:1,73:3,6h:1,0:2,8v:3,9o:1,41:2,c4:3,0:1,3v:0,9u:3,7l:2,3k:0,47:2,6g:1,6a:3,0:1,3e:0,6m:3,41:0,6y:1,3e:3,3e:0,4o:3,4o:0,5t:2,7a:0,0:2,5h:3,6g:1,7l:0,0:2,3v:3,6m:1,4p:2,5n:1,0:3,79:0,9o:1,0:3,41:3,7a:1,6r:0,0:2,6y:3,4u:0,41:2,4d:0,4d:3,47:0,5z:3,0:1,9c:0,5n:2,0:0,6h:0,41:3,5t:0,0:2,4o:2,41:0,4u:2,4d:0,4u:2,4j:0,4o:3,9u:0,0:2,4p:2,4z:0,4v:3,41:0,4u:2,82:0,82:1,9j:0,bg:3,0:0,5n:0,6g:3,ac:1,6y:0,0:2,79:3,3j:1,6h:3,82:0,88:3,0:0,6a:0,bm:2,0:0,6b:1,3v:2,5t:0,0:2,dp:0,6s:1,5c:2,0:0,4o:0,9o:1,a0:0,4p:3,4o:0,65:2,4i:0,4p:2,3j:0,3k:2,91:0,4d:2,8v:0,0:3,5h:3,4p:0,5n:2,0:0,56:0,3p:2:m,a6:0,0:2,az:1,fb:0,0:3,c4:3,3j:0,6s:2,6y:0,3j:3,88:0,0:2,4v:2,4u:0,4u:3,c3:0,3k:2,6y:0,0:3,5n:3,c3:0,0:2,3v:2,83:0,4i:2,ej:0,6a:2,0:0,6m:0,bm:2,0:0,3e:0,79:1,5i:3,0:0,9u:0,41:2,8p:0,0:2,56:2,4j:0,91:2,0:0,a0:0,4u:3,3j:0,4v:3,6r:0,8q:2,0:0,4o:0,c4:1,0:2,5n:3,3j:0,6m:1,0:2,az:0,97:3,0:0,7r:0,a0:2,41:0,55:2,3q:0,3k:2,50:0,an:2,88:0,0:2,56:2,d2:0,0:3,7w:3,5z:0,9j:2,5n:0,0:2,6g:1,7f:0,9d:3,0:0,3j:0,88:2,7l:1,0:2,6m:0,6g:2,8q:0,0:2,3v:2,ft:0,0:2,8q:3,55:0,a6:2,0:0,9o:0,7x:1,ba:0,0:2,at:3,4o:0,7x:2,5n:0,6g:1,0:2,3k:3,8k:0,7q:1,0:2,9d:0,79:3,8v:0,5o:3,6g:0,0:2,5n:3,4o:0,8w:3,0:0,an:0,41:2,ba:0,0:3,3k:2,8v:0,5i:3,3v:0,7w:2,0:0,8e:0,5c:3:16,ft:0,0:2,7q:3,50:0,3q:3,88:0,0:3,73:1,4u:3,5t:0,bb:1,0:3,ah:0,3v:2,bh:0,0:2,41:2,82:0,4o:2,c9:0,ai:3,0:0,4i:0,e1:0,0:2,7a:3,4u:1,41:2,6g:1,6g:0,0:3,7f:2,5n:0,by:1,0:2,9u:0,5h:2,0:0,9p:0,41:2,8e:0,5b:3,0:0,at:0,3k:2,6g:0,91:2,0:0,3w:0,9u:1,b4:0,5n:2,5o:0,5n:2,6g:0,5n:2,5n:0,3k:2,5n:0,47:2,6y:0,6a:2,3q:0"}};
+
+function unpackSongData(p) {
+  const wave = Array.from(p.wave, ch => Math.max(0, (ch.charCodeAt(0) - 48) / 35));
+  const charts = {};
+  for (const [k, str] of Object.entries(p.charts)) {
+    let t = 0;
+    charts[k] = str.split(',').map(tok => {
+      const parts = tok.split(':');
+      t += parseInt(parts[0], 36);
+      const lane = parseInt(parts[1], 10);
+      const dur = parts[2] ? parseInt(parts[2], 36) * 10 : 0;
+      return [t, lane, dur];
+    });
+  }
+  return { duration: p.duration, wave, charts };
+}
+const SONG_DATA = unpackSongData(PACKED);
+
+const SECTIONS = [
+  [0,   'INTRO — 序幕'],
+  [20,  'CHORUS I — 野獸覚醒'],
+  [55,  'BREAK — 轉折'],
+  [65,  'VERSE II — 下北澤疾走'],
+  [100, 'OVERDRIVE — 加速連打'],
+  [125, 'DROP II — 狂亂節拍'],
+  [148, 'INTERLUDE — 間奏'],
+  [155, 'SECTION III — 突入'],
+  [180, 'BRIDGE — 暴風雨前夕'],
+  [205, 'FINAL CLIMAX — INMU KING!!']
+];
+
+const DIFF_INFO = {
+  normal: { label: 'NORMAL', lv: 'Lv.6', cls: 'normal', lvCls: 'lv-normal', desc: '節奏清晰・豐富長條・輕鬆上手' },
+  hard:   { label: 'HARD',   lv: 'Lv.10', cls: 'hard',   lvCls: 'lv-hard',   desc: '雙手交互流暢・重拍雙押・街機手感' },
+  master: { label: 'INMU MASTER', lv: 'Lv.14', cls: 'master', lvCls: 'lv-master', desc: '高密連打與狂暴終盤・電神級挑戰' }
+};
+
+const MP3_ENCODED = 'AudioCleaner_Download_INMU%20KING%EF%BC%88%E6%9C%80%E7%B5%82%E9%81%B8%E5%88%A5%E3%81%A7%E9%81%B8%E3%81%B0%E3%82%8C%E3%81%AA%E3%81%8B%E3%81%A3%E3%81%9F%E3%83%9C%E3%83%84%E7%89%88%EF%BC%89.mp3';
+const AUDIO_URLS = [
+  './' + MP3_ENCODED,
+  'https://xvqu-ping.github.io/shimokitazawa-game/' + MP3_ENCODED,
+  'https://raw.githubusercontent.com/Xvqu-ping/shimokitazawa-game/main/' + MP3_ENCODED
+];
+
+let cfg = Object.assign({ diff: 'hard', speed: 1.5, offset: 0, vol: 0.7, keys: ['d','f','j','k'], hitsound: true }, JSON.parse(localStorage.getItem('inmuking_cfg_v1') || '{}'));
+let bestScores = JSON.parse(localStorage.getItem('inmuking_best_v1') || '{}');
+function saveCfg() { localStorage.setItem('inmuking_cfg_v1', JSON.stringify(cfg)); }
+
+const audio = new Audio();
+audio.crossOrigin = 'anonymous';
+audio.preload = 'auto';
+audio.volume = cfg.vol;
+let audioReady = false, audioUrlIdx = 0;
+
+function tryLoadAudio() {
+  const st = document.getElementById('audioStatus'), txt = document.getElementById('audioStatusText');
+  if (audioUrlIdx >= AUDIO_URLS.length) {
+    st.className = 'audio-status error';
+    txt.textContent = '⚠️ 無法自動連線載入音檔，請點右側「📂 改選本機 MP3」選擇 INMU KING.mp3！';
+    return;
+  }
+  st.className = 'audio-status loading';
+  txt.textContent = `⏳ 正在載入 INMU KING 音訊檔 (來源 ${audioUrlIdx + 1}/${AUDIO_URLS.length})...`;
+  audio.src = AUDIO_URLS[audioUrlIdx];
+  audio.load();
+}
+audio.addEventListener('canplaythrough', () => {
+  if (audioReady) return;
+  audioReady = true;
+  document.getElementById('audioStatus').className = 'audio-status';
+  document.getElementById('audioStatusText').textContent = '✅ INMU KING 音訊就緒！隨時可開始演奏';
+});
+audio.addEventListener('error', () => { if (!audioReady) { audioUrlIdx++; tryLoadAudio(); } });
+tryLoadAudio();
+
+function loadLocalMp3(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  audioReady = false; audio.src = URL.createObjectURL(f); audio.load();
+  document.getElementById('audioStatus').className = 'audio-status';
+  document.getElementById('audioStatusText').textContent = `✅ 已載入本機音訊：${f.name}`;
+  audioReady = true;
+}
+
+let audioCtx = null, analyser = null, audioSrcNode = null;
+function initAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (!audioSrcNode) {
+    try {
+      audioSrcNode = audioCtx.createMediaElementSource(audio);
+      analyser = audioCtx.createAnalyser(); analyser.fftSize = 64;
+      audioSrcNode.connect(analyser); analyser.connect(audioCtx.destination);
+    } catch (e) {}
+  }
+}
+
+function playHitsound(isChord = false) {
+  if (!cfg.hitsound || !audioCtx) return;
+  const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(isChord ? 1180 : 920, now);
+  osc.frequency.exponentialRampToValueAtTime(240, now + 0.035);
+  gain.gain.setValueAtTime(0.16, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(now); osc.stop(now + 0.045);
+}
+
+function renderMenu() {
+  const grid = document.getElementById('diffGrid');
+  grid.innerHTML = ['normal', 'hard', 'master'].map(k => {
+    const d = DIFF_INFO[k], ns = SONG_DATA.charts[k];
+    const holds = ns.filter(n => n[2] > 0).length;
+    const b = bestScores[k];
+    return `<div class="diff-card ${d.cls} ${cfg.diff === k ? 'active' : ''}" onclick="cfg.diff='${k}'; saveCfg(); renderMenu();">
+      <div class="diff-name"><span>${d.label}</span><span class="diff-lv ${d.lvCls}">${d.lv}</span></div>
+      <div class="diff-meta">${d.desc}<br>音符數：<b>${ns.length}</b>（長條 ${holds}）</div>
+      <div class="diff-best">${b ? `🏆 最佳：${b.score.toLocaleString()} (${b.rank}・${b.acc}%)` : '尚未通關'}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('speedSlider').value = cfg.speed;
+  document.getElementById('speedVal').textContent = cfg.speed.toFixed(1) + 'x';
+  document.getElementById('offsetSlider').value = cfg.offset;
+  document.getElementById('offsetVal').textContent = (cfg.offset >= 0 ? '+' : '') + cfg.offset + 'ms';
+  document.getElementById('volSlider').value = cfg.vol;
+  document.getElementById('volVal').textContent = Math.round(cfg.vol * 100) + '%';
+  document.getElementById('keyInput').value = cfg.keys.join('').toUpperCase();
+  const hb = document.getElementById('hitsoundBtn');
+  hb.textContent = cfg.hitsound ? '打擊音: 開' : '打擊音: 關';
+  hb.className = cfg.hitsound ? 'toggle-on' : '';
+}
+function updateSetting(k, v) { cfg[k] = parseFloat(v); if (k === 'vol') audio.volume = cfg.vol; saveCfg(); renderMenu(); }
+function updateKeys(val) {
+  const s = val.toLowerCase().trim();
+  if (s.length !== 4 || new Set(s).size !== 4) { alert('請輸入 4 個不重複按鍵！'); renderMenu(); return; }
+  cfg.keys = s.split(''); saveCfg(); renderMenu();
+}
+function toggleHitsound() { cfg.hitsound = !cfg.hitsound; saveCfg(); renderMenu(); }
+
+const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2d');
+const waveCanvas = document.getElementById('waveCanvas'), wCtx = waveCanvas.getContext('2d');
+
+const game = {
+  state: 'menu', autoplay: false, notes: [],
+  lanePressed: [false, false, false, false], laneFlash: [0, 0, 0, 0],
+  score: 0, combo: 0, maxCombo: 0,
+  judges: { crit: 0, perf: 0, great: 0, good: 0, miss: 0 },
+  lastJudge: { text: '', sub: '', color: '#fff', timer: 0 },
+  particles: [], shake: 0, rafId: null, lastFrameTime: 0
+};
+
+function resizeCanvas() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = window.innerWidth * dpr; canvas.height = window.innerHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function buildRuntimeNotes(diff) {
+  const raw = SONG_DATA.charts[diff], timeCounts = {};
+  raw.forEach(n => { timeCounts[n[0]] = (timeCounts[n[0]] || 0) + 1; });
+  return raw.map(n => ({ t: n[0], lane: n[1], dur: n[2], chord: timeCounts[n[0]] > 1, state: 0, lastTick: n[0] }));
+}
+
+function startGame(isAuto) {
+  initAudioCtx();
+  game.autoplay = !!isAuto; game.notes = buildRuntimeNotes(cfg.diff);
+  game.lanePressed = [false, false, false, false]; game.laneFlash = [0, 0, 0, 0];
+  game.score = 0; game.combo = 0; game.maxCombo = 0;
+  game.judges = { crit: 0, perf: 0, great: 0, good: 0, miss: 0 };
+  game.lastJudge = { text: '', sub: '', color: '#fff', timer: 0 };
+  game.particles = []; game.shake = 0; game.state = 'playing';
+
+  document.getElementById('menuOverlay').classList.add('hidden');
+  document.getElementById('pauseOverlay').classList.add('hidden');
+  document.getElementById('resultOverlay').classList.add('hidden');
+  document.getElementById('gameHud').style.display = 'flex';
+
+  audio.currentTime = 0; audio.volume = cfg.vol;
+  audio.play().catch(() => { alert('瀏覽器無法直接播放音訊，請確認音檔已就緒或選擇本機 MP3！'); returnToMenu(); });
+
+  game.lastFrameTime = performance.now();
+  if (game.rafId) cancelAnimationFrame(game.rafId);
+  game.rafId = requestAnimationFrame(gameLoop);
+}
+function restartSong() { startGame(game.autoplay); }
+
+function togglePause() {
+  if (game.state === 'playing') {
+    game.state = 'paused'; audio.pause();
+    document.getElementById('pauseOverlay').classList.remove('hidden');
+  } else if (game.state === 'paused') {
+    game.state = 'playing'; document.getElementById('pauseOverlay').classList.add('hidden');
+    audio.play(); game.lastFrameTime = performance.now(); game.rafId = requestAnimationFrame(gameLoop);
+  }
+}
+
+function returnToMenu() {
+  game.state = 'menu'; audio.pause();
+  if (game.rafId) cancelAnimationFrame(game.rafId);
+  document.getElementById('gameHud').style.display = 'none';
+  document.getElementById('pauseOverlay').classList.add('hidden');
+  document.getElementById('resultOverlay').classList.add('hidden');
+  document.getElementById('menuOverlay').classList.remove('hidden');
+  renderMenu();
+}
+
+function getSongTimeMs() { return audio.currentTime * 1000 + cfg.offset; }
+function getHighwayGeom() {
+  const W = window.innerWidth, H = window.innerHeight, width = Math.min(480, W * 0.94);
+  return { W, H, width, left: (W - width) / 2, laneW: width / 4, hitY: H - 108 };
+}
+
+function spawnParticles(lane, color, count = 12) {
+  const g = getHighwayGeom(), cx = g.left + lane * g.laneW + g.laneW * 0.5, cy = g.hitY;
+  for (let i = 0; i < count; i++) {
+    const ang = -Math.PI * Math.random(), spd = 120 + Math.random() * 280;
+    game.particles.push({ x: cx + (Math.random()-0.5)*g.laneW*0.5, y: cy, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd - 60, life: 1.0, size: 3 + Math.random()*4, color });
+  }
+}
+
+function applyJudge(type, diffMs, lane, isChord) {
+  const maxPerNote = 1000000 / Math.max(1, game.notes.length);
+  if (type === 'crit') {
+    game.judges.crit++; game.combo++; game.score += maxPerNote;
+    game.lastJudge = { text: 'CRITICAL', sub: '', color: '#fde68a', timer: 0.45 };
+    spawnParticles(lane, '#fde68a', isChord ? 18 : 12); if (isChord) game.shake = 5;
+  } else if (type === 'perf') {
+    game.judges.perf++; game.combo++; game.score += maxPerNote * 0.96;
+    game.lastJudge = { text: 'PERFECT', sub: diffMs < 0 ? 'FAST' : 'LATE', color: '#f59e0b', timer: 0.45 };
+    spawnParticles(lane, '#f59e0b', 10);
+  } else if (type === 'great') {
+    game.judges.great++; game.combo++; game.score += maxPerNote * 0.72;
+    game.lastJudge = { text: 'GREAT', sub: diffMs < 0 ? 'FAST' : 'LATE', color: '#10b981', timer: 0.45 };
+    spawnParticles(lane, '#10b981', 7);
+  } else if (type === 'good') {
+    game.judges.good++; game.combo = 0; game.score += maxPerNote * 0.4;
+    game.lastJudge = { text: 'GOOD', sub: diffMs < 0 ? 'FAST' : 'LATE', color: '#38bdf8', timer: 0.45 };
+  } else {
+    game.judges.miss++; game.combo = 0;
+    game.lastJudge = { text: 'MISS', sub: '', color: '#ef4444', timer: 0.45 };
+    game.shake = 7;
+  }
+  if (game.combo > game.maxCombo) game.maxCombo = game.combo;
+}
+
+function handleLaneDown(lane) {
+  if (game.state !== 'playing') return;
+  game.lanePressed[lane] = true; game.laneFlash[lane] = 1.0;
+  if (game.autoplay) return;
+  const nowMs = getSongTimeMs();
+  let best = null, bestAbs = 9999, bestDiff = 0;
+  for (let i = 0; i < game.notes.length; i++) {
+    const n = game.notes[i];
+    if (n.state !== 0 || n.lane !== lane) continue;
+    const diff = nowMs - n.t, ad = Math.abs(diff);
+    if (ad <= 150 && ad < bestAbs) { best = n; bestAbs = ad; bestDiff = diff; }
+    if (n.t > nowMs + 180) break;
+  }
+  if (!best) return;
+  playHitsound(best.chord);
+  if (bestAbs <= 38) applyJudge('crit', bestDiff, lane, best.chord);
+  else if (bestAbs <= 70) applyJudge('perf', bestDiff, lane, best.chord);
+  else if (bestAbs <= 110) applyJudge('great', bestDiff, lane, best.chord);
+  else applyJudge('good', bestDiff, lane, best.chord);
+  if (best.dur > 0) { best.state = 1; best.lastTick = nowMs; } else best.state = 2;
+}
+
+function handleLaneUp(lane) {
+  game.lanePressed[lane] = false;
+  if (game.state !== 'playing' || game.autoplay) return;
+  const nowMs = getSongTimeMs();
+  for (let i = 0; i < game.notes.length; i++) {
+    const n = game.notes[i];
+    if (n.state === 1 && n.lane === lane) {
+      const endT = n.t + n.dur;
+      if (nowMs >= endT - 130) { n.state = 2; spawnParticles(lane, '#38bdf8', 8); }
+      else { n.state = 3; applyJudge('good', nowMs - endT, lane, false); }
+    }
+  }
+}
+
+window.addEventListener('keydown', e => {
+  if (e.repeat) return;
+  if (e.key === 'Escape' && (game.state === 'playing' || game.state === 'paused')) { togglePause(); return; }
+  if (e.key.toLowerCase() === 'r' && game.state === 'playing') { restartSong(); return; }
+  const idx = cfg.keys.indexOf(e.key.toLowerCase());
+  if (idx !== -1 && game.state === 'playing') { e.preventDefault(); handleLaneDown(idx); }
+});
+window.addEventListener('keyup', e => { const idx = cfg.keys.indexOf(e.key.toLowerCase()); if (idx !== -1) handleLaneUp(idx); });
+
+const activePointers = new Map();
+function laneFromClientX(cx) { const g = getHighwayGeom(); return (cx < g.left || cx > g.left + g.width) ? -1 : Math.min(3, Math.max(0, Math.floor((cx - g.left) / g.laneW))); }
+canvas.addEventListener('pointerdown', e => { if (game.state !== 'playing') return; const l = laneFromClientX(e.clientX); if (l !== -1) { activePointers.set(e.pointerId, l); handleLaneDown(l); } });
+canvas.addEventListener('pointerup', e => { if (activePointers.has(e.pointerId)) { handleLaneUp(activePointers.get(e.pointerId)); activePointers.delete(e.pointerId); } });
+canvas.addEventListener('pointercancel', e => { if (activePointers.has(e.pointerId)) { handleLaneUp(activePointers.get(e.pointerId)); activePointers.delete(e.pointerId); } });
+
+function getAccuracy() {
+  const j = game.judges, tot = j.crit + j.perf + j.great + j.good + j.miss;
+  return tot === 0 ? 100 : ((j.crit + j.perf * 0.98 + j.great * 0.70 + j.good * 0.40) / tot) * 100;
+}
+
+function drawWaveformProgress(songSec) {
+  const W = waveCanvas.width, H = waveCanvas.height, wave = SONG_DATA.wave;
+  wCtx.clearRect(0, 0, W, H);
+  const pct = Math.min(1, Math.max(0, songSec / SONG_DATA.duration)), bw = W / wave.length;
+  for (let i = 0; i < wave.length; i++) {
+    const h = Math.max(3, wave[i] * H);
+    wCtx.fillStyle = (i / wave.length) <= pct ? '#f59e0b' : 'rgba(148,163,184,0.32)';
+    wCtx.fillRect(i * bw, H - h, Math.max(1, bw - 0.8), h);
+  }
+  wCtx.fillStyle = '#ffffff'; wCtx.fillRect(pct * W - 1, 0, 2, H);
+}
+
+function showResultScreen() {
+  game.state = 'result'; audio.pause();
+  document.getElementById('gameHud').style.display = 'none';
+  document.getElementById('resultOverlay').classList.remove('hidden');
+  const acc = getAccuracy(), score = Math.round(game.score);
+  const rank = acc >= 99.2 ? 'SSS+' : acc >= 97.5 ? 'SSS' : acc >= 95 ? 'SS' : acc >= 90 ? 'S' : acc >= 82 ? 'A' : acc >= 70 ? 'B' : 'C';
+  document.getElementById('resDiffBadge').textContent = DIFF_INFO[cfg.diff].label + (game.autoplay ? ' (AUTO)' : '');
+  document.getElementById('resRank').textContent = rank;
+  document.getElementById('resScore').textContent = score.toLocaleString();
+  document.getElementById('resAcc').textContent = acc.toFixed(2) + '%';
+  document.getElementById('resCombo').textContent = game.maxCombo;
+  const j = game.judges;
+  document.getElementById('resSpecialBadge').textContent = j.miss === 0 && j.good === 0 && j.great === 0 ? '👑 ALL PERFECT!! 下北澤音遊電神！' : j.miss === 0 ? '🔥 FULL COMBO!! 全連擊達成！' : '';
+  document.getElementById('resJudges').innerHTML = [['CRITICAL',j.crit,'#fde68a'],['PERFECT',j.perf,'#f59e0b'],['GREAT',j.great,'#10b981'],['GOOD',j.good,'#38bdf8'],['MISS',j.miss,'#ef4444']].map(([k,v,c]) => `<div class="jb-cell"><span style="color:${c}; font-weight:800;">${k}</span><b>${v}</b></div>`).join('');
+  if (!game.autoplay) {
+    const prev = bestScores[cfg.diff];
+    if (!prev || score > prev.score) { bestScores[cfg.diff] = { score, rank, acc: acc.toFixed(1) }; localStorage.setItem('inmuking_best_v1', JSON.stringify(bestScores)); }
+  }
+}
+
+function gameLoop(now) {
+  if (game.state !== 'playing') return;
+  const dt = Math.min(0.05, (now - game.lastFrameTime) / 1000); game.lastFrameTime = now;
+  const songMs = getSongTimeMs(), songSec = songMs / 1000;
+  if (audio.ended || songSec >= SONG_DATA.duration - 0.8) { showResultScreen(); return; }
+
+  for (let i = 0; i < game.notes.length; i++) {
+    const n = game.notes[i];
+    if (n.state === 2 || n.state === 3) continue;
+    if (game.autoplay) {
+      if (n.state === 0 && songMs >= n.t) {
+        game.laneFlash[n.lane] = 1.0; playHitsound(n.chord); applyJudge('crit', 0, n.lane, n.chord);
+        n.state = n.dur > 0 ? 1 : 2; n.lastTick = songMs;
+      } else if (n.state === 1) {
+        game.laneFlash[n.lane] = 0.7;
+        if (songMs - n.lastTick >= 160) { n.lastTick = songMs; spawnParticles(n.lane, '#fde68a', 4); }
+        if (songMs >= n.t + n.dur) n.state = 2;
+      }
+    } else {
+      if (n.state === 0 && songMs > n.t + 150) { n.state = 3; applyJudge('miss', 160, n.lane, false); }
+      else if (n.state === 1) {
+        if (songMs - n.lastTick >= 160) { n.lastTick = songMs; game.combo++; if (game.combo > game.maxCombo) game.maxCombo = game.combo; spawnParticles(n.lane, '#38bdf8', 4); }
+        if (songMs >= n.t + n.dur) { n.state = 2; spawnParticles(n.lane, '#fde68a', 8); }
+      }
+    }
+    if (n.t > songMs + 2500) break;
+  }
+
+  let bassPulse = 0;
+  if (analyser) { const b = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(b); bassPulse = ((b[0]||0)+(b[1]||0)+(b[2]||0))/(3*255); }
+
+  document.getElementById('hudScore').textContent = String(Math.round(game.score)).padStart(7, '0');
+  document.getElementById('hudAcc').textContent = `${getAccuracy().toFixed(2)}% ｜ MAX ${game.maxCombo}${game.autoplay ? ' ｜ AUTO' : ''}`;
+  let secName = SECTIONS[0][1]; for (const [s, lbl] of SECTIONS) if (songSec >= s) secName = lbl;
+  document.getElementById('hudSection').textContent = secName;
+  drawWaveformProgress(songSec);
+
+  const g = getHighwayGeom();
+  ctx.save(); ctx.clearRect(0, 0, g.W, g.H);
+  if (game.shake > 0.2) { ctx.translate((Math.random()-0.5)*game.shake, (Math.random()-0.5)*game.shake); game.shake *= 0.82; }
+
+  const isClimax = songSec >= 205;
+  const gradBg = ctx.createRadialGradient(g.W/2, g.hitY, 40, g.W/2, g.H/2, Math.max(g.W, g.H)*0.75);
+  gradBg.addColorStop(0, isClimax ? `rgba(245,158,11,${0.18+bassPulse*0.2})` : `rgba(56,189,248,${0.08+bassPulse*0.14})`);
+  gradBg.addColorStop(1, 'rgba(5,8,16,0.98)');
+  ctx.fillStyle = gradBg; ctx.fillRect(0, 0, g.W, g.H);
+
+  ctx.fillStyle = 'rgba(11,16,30,0.92)'; ctx.fillRect(g.left, 0, g.width, g.H);
+  ctx.fillStyle = isClimax ? '#f59e0b' : '#38bdf8';
+  ctx.fillRect(g.left - 3, 0, 3, g.H); ctx.fillRect(g.left + g.width, 0, 3, g.H);
+
+  const laneColors = ['#f59e0b', '#38bdf8', '#38bdf8', '#f59e0b'];
+  for (let l = 0; l < 4; l++) {
+    const lx = g.left + l * g.laneW;
+    if (game.lanePressed[l] || game.laneFlash[l] > 0.02) {
+      const a = Math.max(game.lanePressed[l] ? 0.25 : 0, game.laneFlash[l] * 0.34);
+      const beam = ctx.createLinearGradient(0, g.hitY - 320, 0, g.hitY + 30);
+      beam.addColorStop(0, 'rgba(0,0,0,0)');
+      beam.addColorStop(1, (l===0||l===3) ? `rgba(245,158,11,${a})` : `rgba(56,189,248,${a})`);
+      ctx.fillStyle = beam; ctx.fillRect(lx, g.hitY - 320, g.laneW, 350);
+    }
+    game.laneFlash[l] *= 0.85;
+    if (l > 0) { ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, g.H); ctx.stroke(); }
+  }
+
+  ctx.fillStyle = isClimax ? 'rgba(245,158,11,0.9)' : 'rgba(248,250,252,0.85)';
+  ctx.fillRect(g.left, g.hitY - 3, g.width, 6);
+  for (let l = 0; l < 4; l++) {
+    const lx = g.left + l * g.laneW, pressed = game.lanePressed[l] || game.laneFlash[l] > 0.35;
+    ctx.fillStyle = pressed ? laneColors[l] : 'rgba(30,41,59,0.85)';
+    ctx.strokeStyle = laneColors[l]; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(lx + 8, g.hitY + 12, g.laneW - 16, 46, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = pressed ? '#090d18' : '#e2e8f0'; ctx.font = '800 18px system-ui';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(cfg.keys[l].toUpperCase(), lx + g.laneW / 2, g.hitY + 35);
+  }
+
+  const pxPerMs = 0.56 * cfg.speed, noteH = 22;
+  for (let i = 0; i < game.notes.length; i++) {
+    const n = game.notes[i];
+    if (n.state === 2 || n.state === 3) continue;
+    const dtStart = n.t - songMs, dtEnd = (n.t + n.dur) - songMs;
+    if (dtStart * pxPerMs > g.hitY + 60) break;
+    if (dtEnd * pxPerMs < -120) continue;
+    const lx = g.left + n.lane * g.laneW, yHead = n.state === 1 ? g.hitY : (g.hitY - dtStart * pxPerMs), col = laneColors[n.lane];
+    if (n.dur > 0) {
+      const yTail = g.hitY - dtEnd * pxPerMs, bodyTop = Math.min(yHead, yTail), bodyH = Math.max(0, yHead - yTail);
+      ctx.fillStyle = (n.lane===0||n.lane===3) ? 'rgba(245,158,11,0.42)' : 'rgba(56,189,248,0.42)';
+      ctx.fillRect(lx + 16, bodyTop, g.laneW - 32, bodyH);
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(lx + 16, bodyTop, g.laneW - 32, bodyH);
+    }
+    ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(lx + 6, yHead - noteH / 2, g.laneW - 12, noteH, 7); ctx.fill();
+    ctx.fillStyle = n.chord ? '#ffffff' : 'rgba(255,255,255,0.65)';
+    ctx.fillRect(lx + 14, yHead - 3, g.laneW - 28, 5);
+  }
+
+  for (let i = game.particles.length - 1; i >= 0; i--) {
+    const p = game.particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 650 * dt; p.life -= dt * 2.6;
+    if (p.life <= 0) { game.particles.splice(i, 1); continue; }
+    ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  if (game.combo >= 2) {
+    ctx.fillStyle = 'rgba(248,250,252,0.92)'; ctx.font = '900 54px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText(String(game.combo), g.W / 2, g.H * 0.34);
+    ctx.fillStyle = 'rgba(148,163,184,0.85)'; ctx.font = '800 13px system-ui';
+    ctx.fillText('COMBO', g.W / 2, g.H * 0.34 + 34);
+  }
+  if (game.lastJudge.timer > 0) {
+    game.lastJudge.timer -= dt;
+    ctx.fillStyle = game.lastJudge.color; ctx.font = '900 28px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText(game.lastJudge.text, g.W / 2, g.H * 0.48);
+    if (game.lastJudge.sub) { ctx.font = '800 12px system-ui'; ctx.fillText(game.lastJudge.sub, g.W / 2, g.H * 0.48 + 20); }
+  }
+  ctx.restore();
+  game.rafId = requestAnimationFrame(gameLoop);
+}
+
+renderMenu();
+</script>
+</body>
+</html>
