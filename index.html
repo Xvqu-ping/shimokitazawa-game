@@ -275,7 +275,7 @@
         <div class="brand-title-line">
           <span style="font-size:1.3rem;">⛩️</span>
           <h1>下北澤・淺草寺</h1>
-          <span class="beta-badge">測試版 v0.4</span>
+          <span class="beta-badge">測試版 v0.4.1</span>
         </div>
         <div class="brand-meta" id="calendarMeta"></div>
         <div class="status-pills" id="statusPills"></div>
@@ -293,7 +293,13 @@
 // ==================== CHANGELOG DATA ====================
 const CHANGELOG = [
   {
-    ver: 'v0.4', date: '2026-12-30', tag: '最新',
+    ver: 'v0.4.1', date: '2026-12-30', tag: '最新',
+    items: [
+      '全面將「📖 物品圖鑑」、「🛒 淺草超市」與「🍛 冷藏咖哩」的所有物品介紹逐字同步為《物品編》原文（含說明、效果、用途、特殊效果、特殊說明與獲取途徑）。'
+    ]
+  },
+  {
+    ver: 'v0.4', date: '2026-12-30', tag: '',
     items: [
       '同步更新全部 37 個設計文件分頁內容（含各式系統編、潛規則、勇者檔案與專武編）。',
       '限定招募（角色限定池 & 專武限定池）新增「真實每週輪替即時倒數計時」字樣。',
@@ -990,7 +996,9 @@ function renderPasture(root) {
             <h3 style="margin:0;">🍛 冷藏咖哩（快捷食用）</h3>
             <span class="muted">持有：<b>${state.items['冷藏咖哩']}</b></span>
           </div>
-          <p class="muted" style="margin:0 0 12px 0;">不受季節飽食恢復率影響，固定恢復 5 飽食度。</p>
+          <p class="muted" style="margin:0 0 6px 0; white-space:pre-line;">說明：非供即食，需充分加熱。
+淺草超市的滯銷品，好像過期了⋯？</p>
+          <p class="muted" style="margin:0 0 12px 0;"><b>效果：</b>不受飽食恢復率影響，恢復5飽食。</p>
           <button style="width:100%;" class="${state.items['冷藏咖哩'] > 0 ? 'primary' : ''}" ${state.items['冷藏咖哩'] < 1 ? 'disabled' : ''} onclick="eatWarehouse('冷藏咖哩')">
             食用 1 份冷藏咖哩 (+5 飽食度)
           </button>
@@ -1011,12 +1019,36 @@ function renderMarket(root) {
   const satEff = Math.max(cal.season.satRec, state.buffs.nauseaUntil > now ? cal.season.satRec * 1.05 : cal.season.satRec);
 
   const items = [
-    { id: 'curry', name: '🍛 咖哩', desc: '螢光咖哩，基礎恢復 20 飽食度。', basePrice: 75, scales: true, cd: 50, satiety: 20 },
-    { id: 'steak', name: '🍖 漢堡肉排', desc: '咖哩揉打而成，基礎恢復 25 飽食度。', basePrice: 80, scales: true, cd: 40, satiety: 25 },
-    { id: 'sauce', name: '🥣 特製醬汁', desc: '完美醬汁，基礎恢復 10 飽食度。', basePrice: 10, scales: true, cd: 60, satiety: 10 },
-    { id: 'tea', name: '🍹 迎賓飲料（昏睡紅茶）', desc: '需至王道銀行食用。恢復15飽食並昏睡20秒(蔬菜棒+5%)。限購1次。', basePrice: 10000, scales: false, cd: 0, limitKey: 'teaBought' },
-    { id: 'pasta', name: '🍝 白醬義大利麵', desc: '基礎恢復20飽食，強制「反胃」1分鐘(飽食恢復+5%)。每週限購5次。', basePrice: 1000, scales: false, cd: 0, satiety: 20, weekKey: 'pastaWeek', weekMax: 5 },
-    { id: 'pudding', name: '🍮 牛奶布丁', desc: '基礎恢復69飽食，也可用於合成終末兵器。每週限購1次。', basePrice: 5000, scales: false, cd: 0, satiety: 69, weekKey: 'puddingWeek', weekMax: 1 }
+    {
+      id: 'curry', name: '🍛 咖哩',
+      desc: '說明：螢光咖哩，所有正常人進入廁所後\n會出現在馬桶的產物\n是正常人就不會把它端出來當料理\n用途：恢復20飽食度',
+      basePrice: 75, scales: true, cd: 50, satiety: 20
+    },
+    {
+      id: 'steak', name: '🍖 漢堡肉排',
+      desc: '說明：使用咖哩揉打而成的排狀物\n好不好吃是另一回事\n用途：恢復25飽食度',
+      basePrice: 80, scales: true, cd: 40, satiety: 25
+    },
+    {
+      id: 'sauce', name: '🥣 特製醬汁',
+      desc: '說明：喝過優酪乳的人會產出的產物\n或者將咖哩搗碎成湯\n即是完美醬汁\n可以搭配蔬菜棒或者漢堡肉排一起食用\n用途：恢復10飽食度',
+      basePrice: 10, scales: true, cd: 60, satiety: 10
+    },
+    {
+      id: 'tea', name: '🍹 迎賓飲料（昏睡紅茶）',
+      desc: '說明：開胃前菜\n喝下去才有資格品嘗接下來的美食\n本質是檸檬紅茶\n保證現場製作，絕對新鮮\n用途：恢復15飽食度\n特殊效果：強制進入「昏睡狀態」，持續20秒\n昏睡狀態：獲得的蔬菜棒增加5%\n特殊說明：此商品每個帳號限購一次，該商品購買後不會直接食用，需進入王道銀行介面以食用。',
+      basePrice: 10000, scales: false, cd: 0, limitKey: 'teaBought'
+    },
+    {
+      id: 'pasta', name: '🍝 白醬義大利麵',
+      desc: '說明：所謂的白醬其實就是聖水\n使用聖水所拌製的\n聖水保證現場製作\n什麼……？你說你吃不下去？\n沒關係，我們有餵食服務呦！\n用途：恢復20飽食度\n特殊效果：強制進入「反胃」狀態，持續1分鐘\n反胃：其他食品飽食度恢復效果增強5%\n增強飽食恢復效果只會套用最高效果。\n特殊說明：此商品每週限購5次',
+      basePrice: 1000, scales: false, cd: 0, satiety: 20, weekKey: 'pastaWeek', weekMax: 5
+    },
+    {
+      id: 'pudding', name: '🍮 牛奶布丁',
+      desc: '說明：最後一道菜了，名副其實的甜點\n吃完有獎勵，吃不完有懲罰\n所以就算是製作的方式很衛生\n也千萬要吃完呦\n用途：恢復69飽食度\n特殊說明：此商品每週限購一次。\n特殊用途：用於合成終末兵器',
+      basePrice: 5000, scales: false, cd: 0, satiety: 69, weekKey: 'puddingWeek', weekMax: 1
+    }
   ];
   root.innerHTML = `
     ${cal.marketBankClosed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（16:00~24:00 淺草超市不營運）</span><button class="primary sm" onclick="fastForwardToNextOpen()">⏩ 等到明日 09:00 開店</button></div>` : ''}
@@ -1033,7 +1065,7 @@ function renderMarket(root) {
           const soldOut = (it.limitKey && state.limits[it.limitKey]) || (it.weekKey && state.limits[it.weekKey] >= it.weekMax);
           const disabled = cal.marketBankClosed || state.veggies < price || cdLeft > 0 || soldOut;
           return `<div class="card-box" style="display:flex; flex-direction:column; justify-content:space-between;">
-            <div><h3>${it.name}</h3><p class="muted">${it.desc}${it.satiety ? `<br>實際恢復：約 <b>+${(it.satiety * satEff).toFixed(1)}</b> 飽食` : ''}</p></div>
+            <div><h3>${it.name}</h3><p class="muted" style="white-space:pre-line; font-size:0.81rem;">${it.desc}${it.satiety ? `\n（本季實際恢復：+${(it.satiety * satEff).toFixed(1)} 飽食）` : ''}</p></div>
             <div style="margin-top:12px; display:flex; align-items:center; justify-content:space-between;">
               <b style="color:var(--amber-text);">🥕 ${price.toLocaleString()}</b>
               <button class="primary" ${disabled ? 'disabled' : ''} onclick="buyMarketItem('${it.id}', '${it.name}', ${price}, ${it.cd}, ${it.satiety || 0}, ${bestDiscount === 0.67})">
@@ -1962,19 +1994,201 @@ function claimAch(id) {
   if (!a || state.claimedAch.includes(id) || !a.check(state)) return;
   a.give(state); state.claimedAch.push(id); saveState(); renderHUD(); renderNav(); renderMain();
 }
+const ITEM_ENCYCLOPEDIA = [
+  {
+    name: '冷藏咖哩', icon: '🍛', key: '冷藏咖哩',
+    body: `說明：非供即食，需充分加熱。
+淺草超市的滯銷品，好像過期了⋯？
+效果：不受飽食恢復率影響，恢復5飽食。
+獲取途徑：征途招募、招募商店`
+  },
+  {
+    name: '解放種子', icon: '🌱', key: '解放種子',
+    body: `說明：解放勇者PY的極限。
+用途：突破角色等級。
+獲取途徑：征途招募、招募商店`
+  },
+  {
+    name: '聖水', icon: '💧', key: '聖水',
+    body: `說明：據說是辣個男人產出的不明液體。
+用途：用於提升角色技能。
+獲取途徑：征途招募、招募商店`
+  },
+  {
+    name: '吃不完的懲罰', icon: '🍮', key: '吃不完的懲罰',
+    body: `說明：令人惡臭的設計（嘿）。
+用途：用於兌換招募商店的商品。
+獲取途徑：征途招募`
+  },
+  {
+    name: '「該角色」命魂', icon: '👻', key: null,
+    body: `說明：勇者「該角色」被草飼到升天的魂魄。
+用途：解放「該角色」命座系統。
+獲取途徑：征途招募`
+  },
+  {
+    name: '隨機普池角色卷', icon: '🎫', key: '隨機普池角色卷',
+    body: `說明：完全隨機的召募一位普池角色。
+機率：普池角色每一個機率個是10%。
+獲取途徑：招募商店`
+  },
+  {
+    name: '隨機限定角色卷', icon: '🎟️', key: '隨機限定角色卷',
+    body: `說明：完全隨機的召喚一位限定角色。
+機率：限定角色每一個機率50%。
+獲取途徑：招募商店`
+  },
+  {
+    name: '蔬菜棒', icon: '🥕', key: '__veggies__',
+    body: `說明：通用貨幣，也是開胃菜之一。
+號稱世界上最美味的料理之一。
+獲取途徑：淺草牧場`
+  },
+  {
+    name: '精緻醬料', icon: '🥫', key: '精緻醬料',
+    body: `說明：百搭醬料，只要是任何能吃的料理
+沾了這個醬料之後就會變得更美味
+傳說每個人作出來的味道都不一樣……？
+用途：合成材料
+獲取途徑：怪物掉落`
+  },
+  {
+    name: '肉芽孢子', icon: '🍄', key: '肉芽孢子',
+    body: `說明：看起來像是字面意思
+但其實是割下來的痔瘡。
+用途：合成材料
+獲取途徑：怪物掉落`
+  },
+  {
+    name: '精緻稠漿', icon: '🥛', key: '精緻稠漿',
+    body: `說明：聖水的前置產物
+同樣具有讓人懷孕的能力……？
+用途：合成材料
+獲取途徑：怪物掉落`
+  },
+  {
+    name: '究極の稀色彩菊', icon: '🌼', key: '究極の稀色彩菊',
+    body: `說明：頂級楚男的第一次會掉落
+吃麻辣鍋後也有機會掉落
+痔瘡掉出來塞不回去也會掉落
+「颯颯西風滿院栽，蕊寒香冷蝶難來。
+他年我若為青帝，報與桃花一處開。」
+—————«題菊花»
+用途：用於合成終末兵器
+獲取途徑：未知`
+  },
+  {
+    name: '咖哩', icon: '🍛', key: null,
+    body: `說明：螢光咖哩，所有正常人進入廁所後
+會出現在馬桶的產物
+是正常人就不會把它端出來當料理
+用途：恢復20飽食度
+獲取途徑：淺草超市`
+  },
+  {
+    name: '漢堡肉排', icon: '🍖', key: null,
+    body: `說明：使用咖哩揉打而成的排狀物
+好不好吃是另一回事
+用途：恢復25飽食度
+獲取途徑：淺草超市`
+  },
+  {
+    name: '特製醬汁', icon: '🥣', key: null,
+    body: `說明：喝過優酪乳的人會產出的產物
+或者將咖哩搗碎成湯
+即是完美醬汁
+可以搭配蔬菜棒或者漢堡肉排一起食用
+用途：恢復10飽食度
+獲取途徑：淺草超市`
+  },
+  {
+    name: '迎賓飲料（昏睡紅茶）', icon: '🍹', key: '迎賓飲料（昏睡紅茶）',
+    body: `說明：開胃前菜
+喝下去才有資格品嘗接下來的美食
+本質是檸檬紅茶
+保證現場製作，絕對新鮮
+用途：恢復15飽食度
+特殊效果：強制進入「昏睡狀態」，持續20秒
+昏睡狀態：獲得的蔬菜棒增加5%
+特殊說明：此商品每個帳號限購一次，該商品購買後不會直接食用，需進入王道銀行介面以食用。`
+  },
+  {
+    name: '白醬義大利麵', icon: '🍝', key: null,
+    body: `說明：所謂的白醬其實就是聖水
+使用聖水所拌製的
+聖水保證現場製作
+什麼……？你說你吃不下去？
+沒關係，我們有餵食服務呦！
+用途：恢復20飽食度
+特殊效果：強制進入「反胃」狀態，持續1分鐘
+反胃：其他食品飽食度恢復效果增強5%
+增強飽食恢復效果只會套用最高效果。
+特殊說明：此商品每週限購5次`
+  },
+  {
+    name: '牛奶布丁', icon: '🍮', key: '牛奶布丁',
+    body: `說明：最後一道菜了，名副其實的甜點
+吃完有獎勵，吃不完有懲罰
+所以就算是製作的方式很衛生
+也千萬要吃完呦
+用途：恢復69飽食度
+特殊說明：此商品每週限購一次。
+特殊用途：用於合成終末兵器`
+  },
+  {
+    name: '身才晶液', icon: '💎', key: '身才晶液',
+    body: `說明：這玩意兒跟月工交鏟有異曲同工之妙
+一種深埋在野獸礦坑的一種結晶
+液化後大幅提升純度
+所以頗有價值
+用途：征途招募——專武招募
+獲取途徑：成就系統`
+  },
+  {
+    name: '隨機神話專武卷', icon: '📜', key: '隨機神話專武卷',
+    body: `用途：隨機召喚一張神話通用專武。
+獲取途徑：成就系統（招募200次）`
+  },
+  {
+    name: '自選傳奇專武卷', icon: '📜', key: null,
+    body: `用途：自選一張傳奇獨特專武。
+獲取途徑：成就系統（招募1000次 / 10000次）`
+  },
+  {
+    name: '自選限定角色卷', icon: '👑', key: null,
+    body: `用途：自選一位限定勇者角色。
+獲取途徑：成就系統（招募10000次）`
+  }
+];
+
 function renderCodex(root) {
   root.innerHTML = `
-    <div class="grid-2">
-      <div class="card">
-        <h2>🎒 持有物品圖鑑</h2>
-        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
-          ${Object.entries(state.items).map(([k, v]) => `<span class="mini-pill slate">${k}：<b>${v}</b></span>`).join('')}
-        </div>
+    <div class="card" style="margin-bottom:18px;">
+      <h2>🎒 物品圖鑑（完全收錄《物品編》原文）</h2>
+      <div class="grid-3" style="margin-top:14px;">
+        ${ITEM_ENCYCLOPEDIA.map(it => {
+          const qty = it.key === '__veggies__' ? state.veggies.toLocaleString() : (it.key ? (state.items[it.key] || 0) : null);
+          return `<div class="card-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+              <b>${it.icon} ${it.name}</b>
+              ${qty !== null ? `<span class="mini-pill slate">持有：${qty}</span>` : ''}
+            </div>
+            <div class="muted" style="white-space:pre-line; font-size:0.8rem; line-height:1.6;">${it.body}</div>
+          </div>`;
+        }).join('')}
       </div>
-      <div class="card">
-        <h2>📖 怪物圖鑑</h2>
-        <h3>小怪</h3><p class="muted">異變的PY獸、狂亂的菊花、頂級楚男、墮落的天屎、KBS三人組 (金、暴力、性)</p>
-        <h3>Boss</h3><p class="muted">阿斯莫德、我修院（非常に新鮮で、非常に美味しい）、佐々木淳平、YJSNPI (野獣先輩)、GO (豪)、伊藤文學（淫夢之父）</p>
+    </div>
+    <div class="card">
+      <h2>📖 怪物圖鑑</h2>
+      <div class="grid-2" style="margin-top:10px;">
+        <div class="card-box">
+          <h3>小怪</h3>
+          <p class="muted" style="margin:0;">異變的PY獸、狂亂的菊花、頂級楚男、墮落的天屎、KBS三人組（kane(金)、bouryoku(暴力)、sekkusu(性)）</p>
+        </div>
+        <div class="card-box">
+          <h3>Boss</h3>
+          <p class="muted" style="margin:0;">阿斯莫德、我修院（非常に新鮮で、非常に美味しい）、佐々木淳平（もラ待ちきれないよ！早く出してくれ！）、YJSNPI（やじゅうせんぱい／野獣先輩）、GO（豪）、伊藤文學（ラブオ亻ル校長／淫夢之父）</p>
+        </div>
       </div>
     </div>
   `;
