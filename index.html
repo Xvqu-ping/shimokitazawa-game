@@ -2,8 +2,8 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>下北澤・淺草寺（測試版 v0.5）</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>下北澤・淺草寺（測試版 v0.6）</title>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -37,7 +37,11 @@
     --py-border: #d6cba8;
     --py-text: #78350f;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    touch-action: manipulation;
+    overscroll-behavior: none;
+  }
   body {
     margin: 0;
     font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
@@ -64,6 +68,9 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
   }
   button:hover:not(:disabled) { background: var(--surface-subtle); border-color: var(--border-strong); }
   button:active:not(:disabled) { transform: scale(0.98); }
@@ -491,21 +498,325 @@
   @keyframes gcResultIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
   @keyframes gcCardPop { to { opacity: 1; transform: translateY(0) scale(1); } }
   @media (prefers-reduced-motion: reduce) {
-    .gacha-egg-wrap, .gacha-dino-wrap, .gacha-rays, .gacha-shockwave, .gacha-flash, .gacha-spark, .gacha-stage, .gacha-card {
+    .gacha-egg-wrap, .gacha-dino-wrap, .gacha-rays, .gacha-shockwave, .gacha-flash, .gacha-spark, .gacha-stage, .gacha-card,
+    .loading-ring-outer, .loading-ring-inner, .worship-beam, .worship-leaf {
       animation: none !important; opacity: 1 !important; transform: none !important;
     }
   }
+
+  /* ==================== LOADING ICON & OVERLAYS ==================== */
+  .loading-overlay {
+    position: fixed; inset: 0; z-index: 350;
+    background: radial-gradient(circle at 50% 42%, #1e293b 0%, #090d16 80%);
+    color: #f8fafc;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center;
+    transition: opacity 0.28s ease;
+  }
+  .loading-overlay.sys-mode {
+    z-index: 310;
+    background: rgba(9, 13, 22, 0.88);
+    backdrop-filter: blur(8px);
+  }
+  .loading-overlay.fade-out { opacity: 0; pointer-events: none; }
+  .loading-emblem { position: relative; width: 112px; height: 112px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+  .loading-ring-outer {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 3px solid rgba(251, 191, 36, 0.16);
+    border-top-color: #f59e0b; border-right-color: #ef4444;
+    animation: gcSpin 1.15s linear infinite;
+  }
+  .loading-ring-inner {
+    position: absolute; inset: 12px; border-radius: 50%;
+    border: 2.5px dashed rgba(56, 189, 248, 0.55);
+    animation: gcSpin 2.4s linear infinite reverse;
+  }
+  .loading-title { font-size: 1.24rem; font-weight: 900; letter-spacing: 0.08em; margin-bottom: 6px; }
+  .loading-sub { font-size: 0.84rem; color: #94a3b8; max-width: 420px; line-height: 1.5; }
+  .loading-bar-wrap {
+    width: min(300px, 78vw); height: 8px; border-radius: 999px;
+    background: rgba(255,255,255,0.12); overflow: hidden; margin-top: 16px;
+  }
+  .loading-bar-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #f59e0b, #ef4444, #f59e0b);
+    border-radius: 999px; transition: width 0.18s ease;
+  }
+  .loading-tip {
+    margin-top: 14px; font-size: 0.78rem; color: #cbd5e1;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+    padding: 6px 14px; border-radius: 999px;
+  }
+
+  /* ==================== LOBBY (大廳 + 動態時間桌布 + 左上資料卡 + 右側功能欄) ==================== */
+  body.in-lobby .top-shell { display: none; }
+  body.in-lobby main { max-width: none; padding: 0; margin: 0; }
+  .lobby-shell {
+    position: relative; min-height: 100vh; width: 100%;
+    display: flex; flex-direction: column; overflow: hidden;
+    color: #f8fafc;
+  }
+  .lobby-bg-layer {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  }
+  .lobby-bg-layer svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .lobby-top-bar {
+    position: relative; z-index: 10;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 12px 20px;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(15, 23, 42, 0.32) 100%);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(255,255,255,0.14);
+  }
+  .lobby-top-currencies { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .lobby-top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .lobby-top-bar .btn-glass {
+    background: rgba(15, 23, 42, 0.56); color: #f8fafc; border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 999px; padding: 6px 12px; font-size: 0.8rem; font-weight: 700;
+  }
+  .lobby-top-bar .btn-glass:hover { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.48); }
+
+  .lobby-body {
+    position: relative; z-index: 10; flex: 1;
+    display: grid; grid-template-columns: minmax(275px, 340px) 1fr minmax(265px, 320px);
+    gap: 18px; padding: 20px; align-items: start;
+    max-width: 1440px; width: 100%; margin: 0 auto;
+  }
+  @media (max-width: 960px) {
+    .lobby-body { grid-template-columns: 1fr; }
+    .lobby-center-spacer { display: none; }
+  }
+
+  /* Top-left Profile Card */
+  .profile-card {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(12px);
+    border-radius: 18px; padding: 16px 18px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+    color: #f8fafc;
+  }
+  .profile-head { display: flex; align-items: center; gap: 12px; }
+  .profile-avatar {
+    width: 54px; height: 54px; border-radius: 16px; flex-shrink: 0;
+    background: linear-gradient(135deg, #f59e0b, #dc2626);
+    border: 2px solid rgba(254, 243, 199, 0.8);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.75rem; box-shadow: 0 6px 16px rgba(217, 119, 6, 0.35);
+  }
+  .profile-name-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .profile-name { font-size: 1.08rem; font-weight: 900; color: #ffffff; }
+  .profile-code-box {
+    margin-top: 12px; padding: 8px 11px; border-radius: 12px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16);
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .profile-code-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 900; letter-spacing: 0.1em; font-size: 0.96rem; color: #fde68a; }
+  .profile-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .profile-stat-item {
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 7px 6px; text-align: center;
+  }
+  .profile-stat-item .k { font-size: 0.68rem; color: #cbd5e1; }
+  .profile-stat-item .v { font-size: 0.92rem; font-weight: 800; color: #fff; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .lobby-time-card {
+    margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+    background: rgba(15, 23, 42, 0.54); border: 1px solid rgba(255,255,255,0.14);
+    font-size: 0.79rem; color: #e2e8f0; line-height: 1.55;
+  }
+
+  /* Center atmospheric badge in Lobby */
+  .lobby-center-spacer {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    min-height: 460px; padding-bottom: 18px; pointer-events: none;
+  }
+  .lobby-center-sign {
+    pointer-events: auto;
+    background: rgba(15, 23, 42, 0.62); border: 1px solid rgba(255,255,255,0.2);
+    backdrop-filter: blur(8px); border-radius: 16px; padding: 12px 18px; text-align: center;
+    max-width: 420px;
+  }
+
+  /* Right-side Lobby Feature Dock */
+  .lobby-dock {
+    display: flex; flex-direction: column; gap: 9px;
+    background: rgba(15, 23, 42, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(12px);
+    border-radius: 18px; padding: 14px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+  }
+  .lobby-dock-title {
+    font-size: 0.78rem; font-weight: 800; letter-spacing: 0.12em; color: #cbd5e1;
+    padding: 0 4px 4px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .lobby-nav-btn {
+    width: 100%; justify-content: space-between; text-align: left;
+    padding: 11px 14px; border-radius: 13px;
+    background: rgba(255, 255, 255, 0.94); color: var(--navy);
+    border: 1.5px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+  }
+  .lobby-nav-btn:hover:not(:disabled) {
+    background: #ffffff; transform: translateX(-3px); border-color: #f59e0b;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+  }
+  .lobby-nav-btn.primary-dock {
+    background: linear-gradient(135deg, #f59e0b, #d97706); color: #ffffff; border-color: #fde68a;
+  }
+  .lobby-nav-btn.primary-dock:hover:not(:disabled) { background: linear-gradient(135deg, #fbbf24, #b45309); }
+  .lobby-nav-btn:disabled {
+    background: rgba(15, 23, 42, 0.48); color: #94a3b8; border-color: rgba(255,255,255,0.12);
+    box-shadow: none;
+  }
+  .lobby-nav-left { display: flex; align-items: center; gap: 10px; }
+  .lobby-nav-icon { font-size: 1.3rem; width: 28px; text-align: center; }
+  .lobby-nav-name { font-weight: 800; font-size: 0.94rem; line-height: 1.2; }
+  .lobby-nav-sub { font-size: 0.72rem; opacity: 0.78; font-weight: 600; margin-top: 1px; }
+
+  /* ==================== SUB-SYSTEM HUB CARDS ==================== */
+  .subhub-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)); gap: 14px; margin-top: 14px;
+  }
+  .subhub-card {
+    background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px;
+    padding: 18px; text-align: left; display: flex; flex-direction: column;
+    justify-content: space-between; align-items: flex-start; gap: 10px;
+    width: 100%; transition: all 0.16s ease;
+  }
+  .subhub-card:hover:not(:disabled) {
+    border-color: var(--navy); transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  }
+  .subhub-card.hell-card {
+    background: linear-gradient(135deg, #1f0a14, #450a0a); color: #fef2f2; border-color: #ef4444;
+  }
+  .subhub-card.hell-card .muted { color: #fecaca; }
+  .subhub-card.dungeon-card {
+    background: linear-gradient(135deg, #faf5ff, #ede9fe); border-color: #c4b5fd;
+  }
+  .subhub-icon { font-size: 2rem; line-height: 1; }
+
+  /* Circular ? Probability Button */
+  .info-q-btn {
+    width: 26px; height: 26px; padding: 0; border-radius: 50%;
+    font-size: 0.82rem; font-weight: 900; line-height: 1;
+    background: var(--surface-subtle); color: var(--navy);
+    border: 1.5px solid var(--border-strong); flex-shrink: 0;
+  }
+  .info-q-btn:hover { background: var(--navy); color: #ffffff; border-color: var(--navy); }
+
+  /* Monster Portrait inside Battle Unit Card */
+  .monster-portrait-wrap {
+    position: relative;
+    width: 100%; height: 96px; border-radius: 10px; margin: 6px 0 8px;
+    background: linear-gradient(180deg, #f1f5f9, #e2e8f0);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .monster-portrait-wrap .boss-tag {
+    position: absolute; top: 6px; right: 6px;
+    padding: 2px 7px; border-radius: 999px; font-size: 0.66rem; font-weight: 900;
+    background: rgba(220, 38, 38, 0.92); color: #fff; border: 1px solid #fecaca;
+    letter-spacing: 0.08em;
+  }
+  .unit-card.boss-card .monster-portrait-wrap {
+    background: linear-gradient(180deg, #2e1065, #450a0a);
+    border-color: #f87171;
+  }
+
+  /* Dungeon & Endless Hell Styles */
+  .diff-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+  .diff-card {
+    background: var(--surface-subtle); border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  .hell-banner {
+    background: linear-gradient(135deg, #18091a, #4c0519 55%, #7f1d1d);
+    color: #fff; border: 2px solid #ef4444; border-radius: 18px; padding: 22px;
+    box-shadow: 0 14px 32px rgba(127, 29, 29, 0.3);
+  }
+
+  /* Asakusa Temple Torii Backdrop & Worship Animation */
+  .temple-scene-wrap {
+    position: relative; border-radius: 20px; overflow: hidden;
+    border: 1.5px solid #fca5a5; margin-bottom: 18px; min-height: 220px;
+    box-shadow: 0 10px 28px rgba(185, 28, 28, 0.14);
+  }
+  .temple-scene-bg { position: absolute; inset: 0; z-index: 0; }
+  .temple-scene-bg svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .temple-scene-content {
+    position: relative; z-index: 5; padding: 20px 24px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px;
+    min-height: 220px;
+    background: linear-gradient(180deg, rgba(15,23,42,0.18) 0%, rgba(15,23,42,0.72) 100%);
+    color: #ffffff;
+  }
+  .temple-worship-overlay {
+    position: fixed; inset: 0; z-index: 260;
+    background: radial-gradient(circle at 50% 50%, rgba(127, 29, 29, 0.92), rgba(9, 13, 22, 0.97));
+    color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px; text-align: center; cursor: pointer;
+    animation: gcResultIn 0.25s ease-out;
+  }
+  .worship-beam {
+    position: absolute; width: 320px; height: 320px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(251, 191, 36, 0.55), transparent 70%);
+    animation: gcPulse 1.1s ease-out infinite alternate;
+    pointer-events: none;
+  }
+  .worship-leaf {
+    position: absolute; font-size: 1.6rem; opacity: 0;
+    animation: worshipRise 1.6s ease-out forwards; pointer-events: none;
+  }
+  @keyframes worshipRise {
+    0% { transform: translateY(80px) scale(0.6) rotate(0deg); opacity: 0; }
+    25% { opacity: 1; }
+    100% { transform: translateY(-160px) scale(1.25) rotate(220deg); opacity: 0; }
+  }
+
+  /* Opening Illustrated Story Overlay */
+  .story-cinema-overlay {
+    position: fixed; inset: 0; z-index: 290;
+    background: rgba(9, 13, 22, 0.92); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .story-card {
+    background: #0f172a; color: #f8fafc; border: 1.5px solid rgba(251, 191, 36, 0.45);
+    border-radius: 20px; max-width: 680px; width: 100%; overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.6); max-height: 92vh; display: flex; flex-direction: column;
+  }
+  .story-art-frame {
+    width: 100%; aspect-ratio: 16 / 9; max-height: 280px; background: #020617;
+    overflow: hidden; border-bottom: 1px solid rgba(255,255,255,0.12);
+  }
+  .story-art-frame svg { width: 100%; height: 100%; display: block; }
+  .story-body { padding: 20px 24px 22px; overflow-y: auto; }
+  .story-dots { display: flex; gap: 6px; margin-bottom: 10px; }
+  .story-dot { width: 22px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.18); }
+  .story-dot.active { background: #f59e0b; }
+
+  /* Tutorial Step Card */
+  .tut-step-box {
+    background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; margin-bottom: 10px; display: flex; gap: 10px; align-items: flex-start;
+  }
+  .tut-num {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: #fff;
+    font-size: 0.78rem; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
 </style>
 </head>
-<body>
+<body class="in-lobby">
 <div class="top-shell">
   <div class="top-inner">
     <div class="header-row">
       <div>
         <div class="brand-title-line">
-          <span style="font-size:1.3rem;">⛩️</span>
+          <button class="primary sm" onclick="goLobby()">🏠 返回大廳</button>
+          <span style="font-size:1.2rem;">⛩️</span>
           <h1>下北澤・淺草寺</h1>
-          <span class="beta-badge">測試版 v0.5</span>
+          <span class="beta-badge">測試版 v0.6</span>
         </div>
         <div class="brand-meta" id="calendarMeta"></div>
         <div class="status-pills" id="statusPills"></div>
@@ -519,12 +830,43 @@
 <main id="mainContent"></main>
 <div id="modalRoot"></div>
 <div id="gachaCinemaRoot"></div>
+<div id="worshipOverlayRoot"></div>
+<div id="sysLoadingRoot"></div>
+<div id="bootLoadingRoot"></div>
 
 <script>
+// ==================== ANTI-ZOOM GUARD (禁止連擊放大與雙指縮放) ====================
+(function setupAntiZoom() {
+  let lastTouchEnd = 0;
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('touchend', function(e) {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const now = Date.now();
+      if (now - lastTouchEnd <= 320) e.preventDefault();
+      lastTouchEnd = now;
+    }, { passive: false });
+    document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, { passive: false });
+  }
+})();
+
 // ==================== CHANGELOG DATA ====================
 const CHANGELOG = [
   {
-    ver: 'v0.5', date: '2026-12-31', tag: '最新',
+    ver: 'v0.6', date: '2027-01-01', tag: '最新',
+    items: [
+      '大廳介面與動態桌布：全新主大廳畫面，所有功能移至右側功能欄，貨幣與飽食度置頂顯示；背景桌布依遊戲內部時間（黎明／白天／黃昏／夜晚）與氣候即時變換。',
+      '個人資料卡與固定找回碼：大廳左上方新增個人資料卡（顯示暱稱、頭像、進度與固定 2 大寫英文字母＋8 位數字找回碼，開啟王道銀行時生成並提示）。',
+      'Loading 圖示與轉場：新增自製淺草寺鳥居紋章 Loading 圖示、進入遊戲後的全螢幕載入介面，以及點擊各項系統時的轉場載入介面。',
+      '開場插畫故事與全系統新手教學：新增 4 幕含專屬插畫的開場故事，播放中可輸入遊戲暱稱；首次進入各項系統或支系統皆會自動觸發專屬新手教學。',
+      '多支系統總覽入口：點擊具備多個支系統的設施（征途系統、王道銀行、淺草寺、圖鑑）時，先顯示所有支系統入口按鈕。',
+      '征途新玩法「副本」與「無盡地獄」：12 級草並通關 1-1 解鎖副本（身才晶液副本 難度1~10 掉10~600±2~18；菊花副本 難度1~10 掉10~50±2~6）；通過任意副本解鎖無盡地獄無限爬層。',
+      '招募／戰鬥／淺草寺視覺升級：招募機率收納至圓形「?」說明按鈕；戰鬥隱藏傷害倍率公式並新增全魔物專屬立繪；淺草寺新增鳥居寺廟動態場景與草祀祭拜動畫。',
+      '五大修復：修復草飼 PY 獸第一次點擊譜面跳掉異常、修復戰鬥結束我方回合時敵方不行動異常、修復新獲得專武無法以尚未突滿專武突破異常（支援選擇素材並繼承突破數）、禁止連擊放大頁面、修復黃建國被動「寸止大法師／千恋*万花」疊加與視覺實質效果。'
+    ]
+  },
+  {
+    ver: 'v0.5', date: '2026-12-31', tag: '',
     items: [
       '存檔與設定優化：專屬找回碼改為「開啟王道銀行（達成 5 級草）」時才自動生成，並立即彈出專屬找回碼提示視窗與一鍵複製按鈕；未開啟前仍可輸入既有找回碼還原進度。',
       '成就介面重構：將所有同系列階段成就收合於單一列（共 16 大系列、收齊文件全部 62 項階段），以進度條、階段標籤與一鍵領取呈現，並修復多成就存檔位元上限。',
@@ -652,7 +994,7 @@ const HERO_TEMPLATES = {
     name: '黃建國', rarity: '傳奇', limited: false, stenchImmune: false, avatar: '💻',
     base: { atk: 755, hp: 4367, def: 488, crit: 15, critDmg: 150 },
     s1: { name: 'grasshopper', cd: 1, desc: '冷卻1回合。單體88%攻擊力傷害(+1:+12%, +4:+5%, +5:+10%)。自身有「寸止」追加擊打1次；敵方HP<50%(+2:<65%)追加「蘿莉即是正義！」；敵方暈眩時增傷15%(+3:+15%)。', maxLv: 5 },
-    s2: { name: '寸止大法師（被動）', desc: '我方疊加惡臭值時解除我方全體1個負面效果(每回合1次，四命不限次)並賦予自身「寸止」(2回合，+1:+1回合，減傷10%/+2:20%)。受擊疊加「千恋*万花」(每層貫穿20%防禦，最高100%)。', maxLv: 2 },
+    s2: { name: '寸止大法師（被動）', desc: '我方疊加惡臭值時解除我方全體1個負面效果(每回合1次，四命不限次)並賦予自身「寸止」(2回合，+1:+1回合，減傷10%/+2:20%)。受擊疊加「千恋*万花」(每層貫穿20%防禦，最高100%)。', maxLv: 3 },
     s3: { name: '資訊電神的實力證明', cd: 4, desc: '全體115%攻擊力傷害(+1:+15%，一命+100%)，45%機率暈眩1回合(+3:+15%，+2:冷卻-1)。有「寸止」時追加「蘿莉即是正義！」(攻提20%後打最低HP敵人156%ATK+14%HP，二命改為全體178%ATK+22%HP+60%暈眩)。', maxLv: 3 },
     constellations: ['一命：「資訊電神的實力證明」傷害量+100%', '二命：「蘿莉即是正義！」改為全體178%ATK+22%HP並60%暈眩', '三命：「千恋*万花」上限20層，每層+5%傷害且75%不移除，友軍攻擊50%疊層', '四命：「寸止大法師」解除負面不限次數，且自身攻擊後移除1點惡臭值']
   },
@@ -905,10 +1247,24 @@ const ACHIEVEMENT_GROUPS = [
 const ACHIEVEMENTS = ACHIEVEMENT_GROUPS.flatMap(g => g.tiers.map(t => Object.assign({}, t, { cat: g.cat, groupKey: g.key })));
 
 // ==================== STATE (ZERO STARTING RESOURCES) ====================
+function generateFixedRecoveryCode() {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const a = letters[Math.floor(Math.random() * 26)];
+  const b = letters[Math.floor(Math.random() * 26)];
+  let digits = '';
+  for (let i = 0; i < 8; i++) digits += Math.floor(Math.random() * 10);
+  return a + b + digits;
+}
+function isValidFixedCode(code) {
+  return /^[A-Z]{2}\d{8}$/.test((code || '').trim().toUpperCase());
+}
+
 function createDefaultState() {
   return {
     introSeen: false,
+    playerName: '下北澤ホモ',
     recoveryCodeUnlocked: false,
+    fixedRecoveryCode: '', // 固定找回碼：2大寫英文字母 + 8位數字 (開啟王道銀行時生成)
     skipGachaAnim: false,
     gameMins: 9 * 60, // Starts 114514/8/10 (週五) 09:00
     lastWeatherDay: 0,
@@ -919,8 +1275,11 @@ function createDefaultState() {
     satiety: 100.0,
     grassLevel: 1,
     grassHits: 0,
-    activeTab: 'pasture',
-    journeySubtab: 'gacha',
+    activeTab: 'lobby',
+    journeySubtab: 'hub',
+    bankSubtab: 'hub',
+    templeSubtab: 'hub',
+    codexSubtab: 'hub',
     keys: ['d', 'f', 'j', 'k'],
     best20s: 0,
     items: {
@@ -933,7 +1292,10 @@ function createDefaultState() {
     weapons: [],
     team: [],
     clearedStages: [],
+    clearedDungeons: [],
+    endlessBestFloor: 0,
     claimedAch: [],
+    tutorialsSeen: {},
     pity: { stdHero: 0, limHero: 0, stdWep: 0, stdWepPickUsed: false, limWep: 0, limWepUsed: false },
     freePrayUsed: false,
     buffs: { crazyGrassUntil: 0, straightGrassUntil: 0, greenGrassActive: false, sleepyUntil: 0, nauseaUntil: 0 },
@@ -946,23 +1308,41 @@ function createDefaultState() {
 
 let state = loadState();
 if (!state.keys || state.keys.length !== 4) state.keys = ['d', 'f', 'j', 'k'];
+if (!state.activeTab) state.activeTab = 'lobby';
+if (state.recoveryCodeUnlocked && !isValidFixedCode(state.fixedRecoveryCode)) {
+  state.fixedRecoveryCode = generateFixedRecoveryCode();
+}
 
 function loadState() {
   try {
     const raw = localStorage.getItem('shimokitazawa_rpg_v4') || localStorage.getItem('shimokitazawa_rpg_v3');
     if (raw) {
       const p = JSON.parse(raw), def = createDefaultState();
-      return Object.assign(def, p, {
+      const merged = Object.assign(def, p, {
         items: Object.assign(def.items, p.items || {}),
         pity: Object.assign(def.pity, p.pity || {}),
         bank: Object.assign(def.bank, p.bank || {}),
-        stats: Object.assign(def.stats, p.stats || {})
+        stats: Object.assign(def.stats, p.stats || {}),
+        tutorialsSeen: Object.assign({}, p.tutorialsSeen || {})
       });
+      // Always start session in Lobby for clean entry experience
+      merged.activeTab = 'lobby';
+      return merged;
     }
   } catch (e) {}
   return createDefaultState();
 }
-function saveState() { localStorage.setItem('shimokitazawa_rpg_v4', JSON.stringify(state)); }
+function saveState() {
+  try {
+    const serialized = JSON.stringify(state);
+    localStorage.setItem('shimokitazawa_rpg_v4', serialized);
+    if (state.recoveryCodeUnlocked && isValidFixedCode(state.fixedRecoveryCode)) {
+      const reg = JSON.parse(localStorage.getItem('shimokitazawa_code_registry_v1') || '{}');
+      reg[state.fixedRecoveryCode] = serialized;
+      localStorage.setItem('shimokitazawa_code_registry_v1', JSON.stringify(reg));
+    }
+  } catch (e) {}
+}
 
 function spendVeggies(amount) {
   state.veggies -= amount;
@@ -1147,17 +1527,278 @@ function playGachaSound(phase, rarity) {
     });
   }
 }
+function playTempleBellSound() {
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [220, 440, 659.25, 880].forEach((freq, idx) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = idx === 0 ? 'sine' : 'triangle';
+    o.frequency.setValueAtTime(freq, now + idx * 0.04);
+    g.gain.setValueAtTime(idx === 0 ? 0.22 : 0.09, now + idx * 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 1.45);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(now + idx * 0.04); o.stop(now + 1.5);
+  });
+}
 
-// ==================== PIANO TILES (淺草牧場) ====================
+// ==================== LOADING ICON & TRANSITION OVERLAYS ====================
+const LOADING_TIPS = [
+  '小提示：大廳背景會隨著遊戲內的時間（黎明／白天／黃昏／夜晚）即時變化！',
+  '小提示：達成 5 級草開啟「王道銀行」後，將自動生成專屬固定找回碼！',
+  '小提示：達成 12 級草並通關主線 1-1 後，征途系統將解鎖「身才晶液副本」與「菊花副本」！',
+  '小提示：通過任意難度副本後，將解鎖「無盡地獄」無限爬層挑戰！',
+  '小提示：每週四為特賣日，草飼收益 +50% 且超市全品項半價！',
+  '小提示：點擊招募池右上角的圓形「？」按鈕可隨時查閱完整機率與保底說明！'
+];
+function buildLoadingEmblemSvg(size = 58) {
+  return `
+    <svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">
+      <defs>
+        <linearGradient id="ldTorii" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fbbf24"/>
+          <stop offset="100%" stop-color="#ef4444"/>
+        </linearGradient>
+      </defs>
+      <circle cx="50" cy="50" r="44" fill="rgba(15,23,42,0.75)" stroke="url(#ldTorii)" stroke-width="3"/>
+      <!-- Stylized Asakusa Torii Crest -->
+      <path d="M18 33 Q50 23 82 33 L79 40 Q50 32 21 40 Z" fill="url(#ldTorii)"/>
+      <rect x="25" y="45" width="50" height="6" rx="2" fill="#f87171"/>
+      <rect x="31" y="39" width="7" height="40" rx="2" fill="#dc2626"/>
+      <rect x="62" y="39" width="7" height="40" rx="2" fill="#dc2626"/>
+      <rect x="46" y="36" width="8" height="12" rx="1.5" fill="#fde68a"/>
+      <circle cx="50" cy="68" r="7" fill="#fbbf24" opacity="0.9"/>
+      <text x="50" y="71.5" text-anchor="middle" fill="#451a03" font-size="8" font-weight="900">草</text>
+    </svg>
+  `;
+}
+
+let sysLoadingTimer = null;
+function showSystemLoading(label, icon, onDone, durationMs = 380) {
+  const root = document.getElementById('sysLoadingRoot');
+  if (!root) { if (onDone) onDone(); return; }
+  if (sysLoadingTimer) { clearTimeout(sysLoadingTimer); sysLoadingTimer = null; }
+  const tip = LOADING_TIPS[Math.floor(Math.random() * LOADING_TIPS.length)];
+  root.innerHTML = `
+    <div class="loading-overlay sys-mode" id="sysLoadBox">
+      <div class="loading-emblem">
+        <div class="loading-ring-outer"></div>
+        <div class="loading-ring-inner"></div>
+        ${buildLoadingEmblemSvg(56)}
+      </div>
+      <div class="loading-title">${icon || '⛩️'} 正在進入 ${label}…</div>
+      <div class="loading-sub">同步下北澤夢境座標與系統資料</div>
+      <div class="loading-bar-wrap"><div class="loading-bar-fill" id="sysLoadFill" style="width:22%;"></div></div>
+      <div class="loading-tip">${tip}</div>
+    </div>
+  `;
+  setTimeout(() => {
+    const fill = document.getElementById('sysLoadFill');
+    if (fill) fill.style.width = '100%';
+  }, 30);
+  sysLoadingTimer = setTimeout(() => {
+    sysLoadingTimer = null;
+    if (onDone) onDone();
+    const box = document.getElementById('sysLoadBox');
+    if (box) box.classList.add('fade-out');
+    setTimeout(() => {
+      if (root && !sysLoadingTimer) root.innerHTML = '';
+    }, 220);
+  }, durationMs);
+}
+
+function runBootLoading(onComplete) {
+  const root = document.getElementById('bootLoadingRoot');
+  if (!root) { if (onComplete) onComplete(); return; }
+  const tip = LOADING_TIPS[Math.floor(Math.random() * LOADING_TIPS.length)];
+  root.innerHTML = `
+    <div class="loading-overlay" id="bootLoadBox">
+      <div class="loading-emblem">
+        <div class="loading-ring-outer"></div>
+        <div class="loading-ring-inner"></div>
+        ${buildLoadingEmblemSvg(62)}
+      </div>
+      <div class="loading-title">⛩️ 下北澤・淺草寺</div>
+      <div class="loading-sub" id="bootLoadStage">正在載入 114514 年夢境孤城資料…</div>
+      <div class="loading-bar-wrap"><div class="loading-bar-fill" id="bootLoadFill" style="width:12%;"></div></div>
+      <div class="loading-tip">${tip}</div>
+    </div>
+  `;
+  const steps = [
+    [160, 42, '正在同步季節、氣候與淺草鳥居光影…'],
+    [380, 76, '正在校準雷普 PY 獸音遊軌道與勇者檔案…'],
+    [620, 100, '載入完成！歡迎回到下北澤']
+  ];
+  steps.forEach(([ms, pct, txt]) => {
+    setTimeout(() => {
+      const f = document.getElementById('bootLoadFill'), s = document.getElementById('bootLoadStage');
+      if (f) f.style.width = pct + '%';
+      if (s) s.textContent = txt;
+    }, ms);
+  });
+  setTimeout(() => {
+    const box = document.getElementById('bootLoadBox');
+    if (box) box.classList.add('fade-out');
+    setTimeout(() => {
+      root.innerHTML = '';
+      if (onComplete) onComplete();
+    }, 260);
+  }, 860);
+}
+
+// ==================== PER-FEATURE NEWBIE TUTORIALS ====================
+const TUTORIAL_GUIDES = {
+  lobby: {
+    title: '🏠 新手教學 — 下北澤主大廳',
+    intro: '歡迎來到《下北澤・淺草寺》主大廳！這裡是您統籌所有冒險與日常的據點：',
+    steps: [
+      '上方資訊列即時顯示 🥕蔬菜棒、💎身才晶液、🍖飽食度，以及遊戲內日期、季節與天氣。',
+      '左上方「個人資料卡」顯示您的暱稱、目前進度與專屬固定找回碼（開啟王道銀行後自動生成）。',
+      '右側為所有系統功能入口；背景桌布會隨遊戲內部時間在黎明、白天、黃昏、夜晚之間自動切換！'
+    ]
+  },
+  pasture: {
+    title: '🌱 新手教學 — 淺草牧場（雷普 PY 獸）',
+    intro: '淺草牧場是賺取 🥕蔬菜棒 與升級牧草等級的核心來源：',
+    steps: [
+      '點擊最底下亮起的橘色 PY 磚塊，或按下對應鍵盤按鍵（預設 D / F / J / K）即可擊中並賺取蔬菜棒。',
+      '點擊次數累積後會提升「牧草等級」：2級草解鎖征途、5級草解鎖王道銀行與找回碼、10級草解鎖淺草寺、12級草＋通關1-1解鎖副本！',
+      '飽食度歸零會讓收益減半，記得隨時食用冷藏咖哩或前往淺草超市補充飽食度。'
+    ]
+  },
+  market: {
+    title: '🛒 新手教學 — 淺草超市',
+    intro: '在淺草超市（會員制餐廳）購買料理以維持飽食度並觸發特殊增益：',
+    steps: [
+      '季節會影響料理的飽食恢復率（春季 100%、冬季 20%）；週四特賣日全品項半價！',
+      '超市與銀行於遊戲內 16:00～24:00 休息，可使用「跳至 09:00」快速推進至營業時間。',
+      '迎賓飲料（昏睡紅茶）與牛奶布丁為限量珍品，前者需前往王道銀行倉庫飲用！'
+    ]
+  },
+  journey: {
+    title: '⚔️ 新手教學 — 征途系統總覽',
+    intro: '征途系統包含 5 大支系統，點擊各支系統按鈕即可進入對應玩法：',
+    steps: [
+      '剛解鎖征途時別忘了領取頂部的「🙏 免費自選普池祈禱」，立刻帶走 1 位強力勇者開荒！',
+      '依序在「征途招募」抽角色／專武、「征途訓練」強化能力，再前往「征途之路」挑戰主線關卡。',
+      '達成 12 級草且通過主線 1-1 後將開啟「🌀 副本」，通過任意副本後更可挑戰「🔥 無盡地獄」！'
+    ]
+  },
+  gacha: {
+    title: '🎰 新手教學 — 征途招募與商店',
+    intro: '使用 🥕蔬菜棒 招募勇者、使用 💎身才晶液 抽取強力專武：',
+    steps: [
+      '每次招募都會啟動「🦖 インムザウルス発掘作戦」恐龍抽獎演出，可點擊畫面加速或按右上角跳過。',
+      '點擊每個卡池右上角的圓形「？」按鈕，即可查看該獎池的詳細機率與大小保底規則。',
+      '抽到的「吃不完的懲罰」可在下方招募商店兌換咖哩、聖水、種子與角色卷！'
+    ]
+  },
+  train: {
+    title: '💪 新手教學 — 征途訓練與專武鍛造',
+    intro: '在這裡全方位培育您的勇者與專屬武器：',
+    steps: [
+      '消耗蔬菜棒提升 5 項基礎能力，並可用「解放種子」突破等級上限（每位角色最多 6 顆）。',
+      '使用「聖水」升級 S1／S2／S3 技能，重複抽到的命魂可解放強大命座效果。',
+      '專武可用「盛放的菊花」強化至 +15；同名專武突破支援選擇任意尚未突滿的同名武器並繼承突破數！'
+    ]
+  },
+  battle: {
+    title: '⚔️ 新手教學 — 征途之路（回合制戰鬥）',
+    intro: '編成最多 3 位勇者出戰，擊潰所有波次的惡臭魔物：',
+    steps: [
+      '點擊上方敵人卡片切換鎖定目標，點擊下方勇者卡片展開專屬技能面板。',
+      '每位勇者的 S1 每回合限施放一次，S3 施放後進入冷卻；結束我方回合時，場上未暈眩的敵人將發動反擊！',
+      '留意全隊共用的「惡臭值」進度條：達 5 時非免疫角色能力減半，達 10 將立即戰敗。'
+    ]
+  },
+  dungeon: {
+    title: '🌀 新手教學 — 征途副本（晶液＆菊花）',
+    intro: '恭喜達成 12 級草並通過 1-1，正式開啟高收益資源副本！',
+    steps: [
+      '「💎 身才晶液副本」提供難度 1～10，通關穩定掉落 10～600 顆身才晶液（附帶 ±2～±18 隨機浮動）。',
+      '「🌼 菊花副本」提供難度 1～10，通關穩定掉落 10～50 朵盛放的菊花（附帶 ±2～±6 隨機浮動）。',
+      '首次通過任意一個副本後，立即解鎖終極挑戰「🔥 無盡地獄」！'
+    ]
+  },
+  endless: {
+    title: '🔥 新手教學 — 無盡地獄',
+    intro: '已解鎖無盡地獄！測試您的終極隊伍能挺進第幾層：',
+    steps: [
+      '無盡地獄沒有層數上限，每層魔物數值會持續攀升，每 5 層更會出現強化首領！',
+      '每通關一層都會累積豐厚的蔬菜棒、身才晶液與盛放的菊花獎勵，並紀錄您的歷史最高層數。',
+      '每層通關後可自由選擇「繼續深入下一層」或「見好就收領取累積獎勵」。'
+    ]
+  },
+  bank: {
+    title: '🏦 新手教學 — 王道銀行',
+    intro: '王道銀行掌管您的資產保管、OP 技能節點與進階合成倉庫：',
+    steps: [
+      '開啟王道銀行後系統已為您綁定專屬「2大寫英文＋8位數字」固定找回碼，隨時可查看複製。',
+      '在「技能節點與匯兌」可將身才晶液兌換為蔬菜棒、減緩飢餓速度並逐層解鎖 OP 系統。',
+      '在「倉庫與合成」可飲用昏睡紅茶，解鎖第一／第四節點後更可合成種子、聖水與終末兵器！'
+    ]
+  },
+  temple: {
+    title: '⛩️ 新手教學 — 淺草寺',
+    intro: '踏入朱紅鳥居與莊嚴本殿，向草神獻上蔬菜棒獲得強力祝福：',
+    steps: [
+      '「草祀神明」可祭拜風狂草（擊中×2）、衣直草（收益×1.2）與青青草（超市 67 折）。',
+      '注意淺草寺於遊戲內 01:00～08:59 休息，其餘時段皆可隨時參拜！',
+      '「祈禱聖壇」提供帳號限一次的免費自選普池勇者祈禱。'
+    ]
+  },
+  codex: {
+    title: '📖 新手教學 — 下北澤圖鑑',
+    intro: '完整收錄《下北澤・淺草寺》的所有物品與魔物檔案：',
+    steps: [
+      '「🎒 物品圖鑑」逐字收錄《物品編》所有物品原文說明與目前持有數量。',
+      '「👾 怪物圖鑑」展示所有小怪、首領與專屬魔物立繪檔案。'
+    ]
+  },
+  ach: {
+    title: '🏆 新手教學 — 成就系統',
+    intro: '完成各項里程碑即可領取大量蔬菜棒、身才晶液與稀有抽獎卷：',
+    steps: [
+      '同系列多階段成就皆已收合為單列進度條，達標後會以金色高亮顯示。',
+      '點擊單列「領取獎勵」會自動推進至下一階段，也可直接點擊右上角「一鍵領取全部」！'
+    ]
+  }
+};
+
+function openTutorialModal(key) {
+  const g = TUTORIAL_GUIDES[key];
+  if (!g) return;
+  if (!state.tutorialsSeen) state.tutorialsSeen = {};
+  state.tutorialsSeen[key] = true;
+  saveState();
+  showModal(g.title, `
+    <p style="margin-top:0; font-weight:700; color:var(--navy);">${g.intro}</p>
+    <div style="margin:14px 0;">
+      ${g.steps.map((st, idx) => `<div class="tut-step-box"><div class="tut-num">${idx + 1}</div><div style="font-size:0.86rem; line-height:1.6;">${st}</div></div>`).join('')}
+    </div>
+    <button class="primary" style="width:100%; height:42px;" onclick="closeModal()">✅ 我瞭解了，開始探索！</button>
+  `);
+}
+function maybeShowTutorial(key) {
+  if (!TUTORIAL_GUIDES[key]) return;
+  if (!state.tutorialsSeen) state.tutorialsSeen = {};
+  if (state.tutorialsSeen[key]) return;
+  // Do not clobber an active higher-priority modal (such as first-time bank recovery code popup or opening story)
+  if (document.getElementById('modalRoot').innerHTML.trim() !== '') return;
+  openTutorialModal(key);
+}
+
+// ==================== PIANO TILES (淺草牧場 — 修復首次點擊跳譜異常) ====================
 const tilesGame = { mode: 'endless', active: false, finished: false, rows: [0,1,2,3,1], score: 0, sessionEarned: 0, hitTimestamps: [], timeLeft: 20.0, timerId: null, wrongCell: null, pendingRecoveryPrompt: false };
 function initTileRows() { tilesGame.rows = Array.from({ length: 5 }, () => Math.floor(Math.random() * 4)); }
 initTileRows();
 
-function startTilesGame(mode) {
+function startTilesGame(mode, preserveBoard = false) {
   if (mode) tilesGame.mode = mode;
   tilesGame.active = true; tilesGame.finished = false; tilesGame.score = 0; tilesGame.sessionEarned = 0;
   tilesGame.hitTimestamps = []; tilesGame.timeLeft = 20.0; tilesGame.wrongCell = null;
-  initTileRows();
+  // 修復異常：由首次點擊自動開局時保留畫面上原本顯示的譜面，不重新洗牌跳譜！
+  if (!preserveBoard) initTileRows();
   if (tilesGame.timerId) clearInterval(tilesGame.timerId);
   if (tilesGame.mode === 'timed') {
     tilesGame.timerId = setInterval(() => {
@@ -1170,7 +1811,7 @@ function startTilesGame(mode) {
       if (state.activeTab === 'pasture') renderMain();
     }, 100);
   }
-  renderMain();
+  if (!preserveBoard) renderMain();
 }
 function getCurrentCPS() {
   const now = performance.now();
@@ -1193,7 +1834,10 @@ function getPerHitVeggies() {
 }
 
 function tapTileColumn(col) {
-  if (!tilesGame.active) { if (!tilesGame.finished) startTilesGame(); else return; }
+  if (!tilesGame.active) {
+    if (!tilesGame.finished) startTilesGame(tilesGame.mode, true);
+    else return;
+  }
   if (col === tilesGame.rows[4]) {
     playTileSound(true, tilesGame.score);
     tilesGame.score += 1; tilesGame.hitTimestamps.push(performance.now()); tilesGame.wrongCell = null;
@@ -1236,6 +1880,9 @@ window.addEventListener('keydown', (e) => {
       else closeGachaCinema();
       return;
     }
+    if (document.getElementById('worshipOverlayRoot') && document.getElementById('worshipOverlayRoot').innerHTML.trim() !== '') {
+      closeTempleWorshipAnim(); return;
+    }
     if (document.getElementById('modalRoot').innerHTML.trim() !== '') { closeModal(); return; }
   }
   if (state.activeTab !== 'pasture') return;
@@ -1255,6 +1902,7 @@ setInterval(() => {
 }, 1000);
 
 // Game clock, weather & satiety tick (every 2s = +15 in-game mins)
+let lastLobbyPeriod = '';
 setInterval(() => {
   state.gameMins += 15;
   rollDailyWeatherIfNeeded();
@@ -1268,12 +1916,300 @@ setInterval(() => {
   const decay = 0.25 * (1 - totalRed / 100);
   if (state.satiety > 0) state.satiety = Math.max(0, +(state.satiety - decay).toFixed(1));
   saveState(); renderHUD();
+  if (state.activeTab === 'lobby') {
+    const p = getTimeOfDayTheme(cal.hour).key + '_' + state.weatherId;
+    if (p !== lastLobbyPeriod) {
+      lastLobbyPeriod = p;
+      renderLobby(document.getElementById('mainContent'));
+    } else {
+      updateLobbyLiveWidgets();
+    }
+  }
 }, 2000);
 
-// ==================== HEADER & NAV ====================
+// ==================== DYNAMIC TIME-OF-DAY LOBBY & WALLPAPER ====================
+function getTimeOfDayTheme(hour) {
+  if (hour >= 5 && hour < 8) {
+    return {
+      key: 'dawn', label: '🌅 黎明時分', skyTop: '#312e81', skyMid: '#f472b6', skyBot: '#fde68a',
+      celestial: 'sun', celY: 365, celColor: '#fef08a', hillBack: '#4c1d95', hillFront: '#312e81',
+      stars: 0.22, lanterns: 0.55, desc: '朝霞映照淺草寺朱紅鳥居，新的一天正要開始。'
+    };
+  }
+  if (hour >= 8 && hour < 16) {
+    return {
+      key: 'day', label: '☀️ 晴朗白晝', skyTop: '#0284c7', skyMid: '#38bdf8', skyBot: '#e0f2fe',
+      celestial: 'sun', celY: 135, celColor: '#fef08a', hillBack: '#0369a1', hillFront: '#0f766e',
+      stars: 0, lanterns: 0.12, desc: '陽光灑落下北澤街道，全設施正常營業中！'
+    };
+  }
+  if (hour >= 16 && hour < 19) {
+    return {
+      key: 'dusk', label: '🌇 暮色黃昏', skyTop: '#4c1d95', skyMid: '#ea580c', skyBot: '#fbbf24',
+      celestial: 'sun', celY: 350, celColor: '#fdba74', hillBack: '#581c87', hillFront: '#451a03',
+      stars: 0.35, lanterns: 0.85, desc: '夕陽西沉，下北澤街燈與淺草燈籠逐一點亮。'
+    };
+  }
+  return {
+    key: 'night', label: '🌙 深夜星穹', skyTop: '#020617', skyMid: '#0f172a', skyBot: '#1e1b4b',
+    celestial: 'moon', celY: 140, celColor: '#fef9c3', hillBack: '#0f172a', hillFront: '#020617',
+    stars: 0.95, lanterns: 1.0, desc: '星河高掛夢境孤城，鳥居下的燈火守護著下北澤。'
+  };
+}
+
+function buildLobbyWallpaperSvg(cal, weatherId) {
+  const th = getTimeOfDayTheme(cal.hour);
+  const isRain = weatherId === 'rain';
+  const starsHtml = th.stars > 0 ? Array.from({ length: 26 }, (_, i) => {
+    const x = (i * 59 + 37) % 1360 + 20;
+    const y = (i * 31 + 19) % 250 + 20;
+    const r = (i % 3 === 0) ? 2.4 : 1.5;
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fffbeb" opacity="${(th.stars * (0.55 + (i % 5) * 0.1)).toFixed(2)}"/>`;
+  }).join('') : '';
+  const rainHtml = isRain ? Array.from({ length: 34 }, (_, i) => {
+    const x = (i * 43 + 15) % 1400;
+    const y = (i * 67) % 620;
+    return `<line x1="${x}" y1="${y}" x2="${x - 14}" y2="${y + 42}" stroke="#bae6fd" stroke-width="1.6" opacity="0.45"/>`;
+  }).join('') : '';
+  const cloudOpacity = isRain ? 0.65 : th.key === 'day' ? 0.72 : 0.28;
+  const cloudColor = isRain ? '#64748b' : th.key === 'dusk' ? '#fed7aa' : th.key === 'night' ? '#334155' : '#ffffff';
+
+  return `
+    <svg viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="lbSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${isRain ? '#1e293b' : th.skyTop}"/>
+          <stop offset="56%" stop-color="${isRain ? '#475569' : th.skyMid}"/>
+          <stop offset="100%" stop-color="${isRain ? '#64748b' : th.skyBot}"/>
+        </linearGradient>
+        <radialGradient id="lbCelGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="${th.celColor}" stop-opacity="0.95"/>
+          <stop offset="45%" stop-color="${th.celColor}" stop-opacity="0.28"/>
+          <stop offset="100%" stop-color="${th.celColor}" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="lbLanternGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fde047" stop-opacity="${(th.lanterns * 0.9).toFixed(2)}"/>
+          <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="1440" height="820" fill="url(#lbSky)"/>
+      ${starsHtml}
+      <!-- Sun or Moon -->
+      ${!isRain ? `
+        <circle cx="720" cy="${th.celY}" r="135" fill="url(#lbCelGlow)"/>
+        ${th.celestial === 'moon'
+          ? `<circle cx="720" cy="${th.celY}" r="42" fill="#fef9c3"/><circle cx="736" cy="${th.celY - 8}" r="36" fill="${th.skyTop}"/>`
+          : `<circle cx="720" cy="${th.celY}" r="46" fill="${th.celColor}"/>`}
+      ` : ''}
+      <!-- Soft Clouds -->
+      <g opacity="${cloudOpacity}" fill="${cloudColor}">
+        <ellipse cx="260" cy="170" rx="115" ry="26"/>
+        <ellipse cx="320" cy="160" rx="75" ry="22"/>
+        <ellipse cx="1080" cy="145" rx="135" ry="28"/>
+        <ellipse cx="1150" cy="134" rx="80" ry="22"/>
+        <ellipse cx="760" cy="230" rx="95" ry="18"/>
+      </g>
+      <!-- Distant mountains & Shimokitazawa silhouette -->
+      <path d="M0 530 Q220 430 450 500 T920 480 T1440 520 L1440 820 L0 820 Z" fill="${th.hillBack}" opacity="0.72"/>
+      <!-- Traditional Temple Roof silhouette on hill -->
+      <g transform="translate(555, 360)" opacity="0.88">
+        <path d="M30 85 Q165 32 300 85 L278 96 Q165 56 52 96 Z" fill="#1e293b"/>
+        <rect x="65" y="94" width="200" height="58" fill="#334155"/>
+        <path d="M60 112 Q165 78 270 112 L256 122 Q165 92 74 122 Z" fill="#0f172a"/>
+        <rect x="142" y="118" width="46" height="36" fill="#f59e0b" opacity="${(0.3 + th.lanterns * 0.65).toFixed(2)}"/>
+      </g>
+      <!-- Foreground Hills & Shrine Courtyard -->
+      <path d="M0 595 Q360 535 720 568 T1440 580 L1440 820 L0 820 Z" fill="${th.hillFront}"/>
+      <path d="M615 820 L668 566 L772 566 L825 820 Z" fill="#475569" opacity="0.85"/>
+      <!-- Center Grand Vermilion Torii Gate -->
+      <g transform="translate(510, 395)">
+        <path d="M12 42 Q210 2 408 42 L394 64 Q210 30 26 64 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="3"/>
+        <path d="M6 34 Q210 -8 414 34 L408 44 Q210 6 12 44 Z" fill="#1e293b"/>
+        <rect x="52" y="88" width="316" height="22" rx="4" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5"/>
+        <rect x="86" y="54" width="30" height="275" rx="4" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2.5"/>
+        <rect x="304" y="54" width="30" height="275" rx="4" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2.5"/>
+        <rect x="78" y="302" width="46" height="28" rx="4" fill="#1e293b"/>
+        <rect x="296" y="302" width="46" height="28" rx="4" fill="#1e293b"/>
+        <!-- Center Golden Plaque -->
+        <rect x="184" y="48" width="52" height="62" rx="5" fill="#1e293b" stroke="#fbbf24" stroke-width="3"/>
+        <text x="210" y="74" text-anchor="middle" fill="#fde68a" font-size="17" font-weight="900">淺草</text>
+        <text x="210" y="96" text-anchor="middle" fill="#fde68a" font-size="17" font-weight="900">下北</text>
+        <!-- Glowing Hanging Lanterns -->
+        <circle cx="136" cy="128" r="34" fill="url(#lbLanternGlow)"/>
+        <circle cx="284" cy="128" r="34" fill="url(#lbLanternGlow)"/>
+        <ellipse cx="136" cy="128" rx="13" ry="18" fill="#ef4444" stroke="#fde68a" stroke-width="2"/>
+        <ellipse cx="284" cy="128" rx="13" ry="18" fill="#ef4444" stroke="#fde68a" stroke-width="2"/>
+      </g>
+      <!-- Rain overlay when raining -->
+      ${rainHtml}
+    </svg>
+  `;
+}
+
+function getSystemTabMeta() {
+  const hasFreePray = state.grassLevel >= 2 && !state.freePrayUsed;
+  const unclaimedAch = ACHIEVEMENTS.some(a => !state.claimedAch.includes(a.id) && a.check(state));
+  const dungeonReady = state.grassLevel >= 12 && state.clearedStages.includes('1-1');
+  const endlessReady = (state.clearedDungeons || []).length > 0;
+  return [
+    { id: 'pasture', icon: '🌱', label: '淺草牧場', sub: '雷普 PY 獸・賺蔬菜棒升級草', req: 1, primary: true },
+    { id: 'market', icon: '🛒', label: '淺草超市', sub: '購買料理・回復飽食度', req: 1 },
+    { id: 'journey', icon: '⚔️', label: '征途系統', sub: `招募・訓練・主線${dungeonReady ? '・副本' : ''}${endlessReady ? '・無盡地獄' : ''}`, req: 2, dot: hasFreePray, multi: true },
+    { id: 'bank', icon: '🏦', label: '王道銀行', sub: '匯兌・OP節點・合成・找回碼', req: 5, dot: state.grassLevel >= 5 && !state.recoveryCodeUnlocked, multi: true },
+    { id: 'temple', icon: '⛩️', label: '淺草寺', sub: '草祀神明祝福・自選祈禱', req: 10, multi: true },
+    { id: 'codex', icon: '📖', label: '下北澤圖鑑', sub: '物品編原文・魔物立繪檔案', req: 1, multi: true },
+    { id: 'ach', icon: '🏆', label: '成就系統', sub: `已領取 ${state.claimedAch.length}/${ACHIEVEMENTS.length}`, req: 1, dot: unclaimedAch }
+  ];
+}
+
+function getPlayerAvatar() {
+  const leader = state.team && state.team[0];
+  if (leader && HERO_TEMPLATES[leader]) return HERO_TEMPLATES[leader].avatar;
+  const owned = Object.keys(state.heroes || {});
+  if (owned[0] && HERO_TEMPLATES[owned[0]]) return HERO_TEMPLATES[owned[0]].avatar;
+  return '⛩️';
+}
+
+function openEditNameModal() {
+  showModal('✏️ 修改玩家名稱', `
+    <div class="muted" style="margin-bottom:10px;">此名稱將顯示於大廳左上方的個人資料卡中：</div>
+    <input id="editPlayerNameInput" value="${escapeHtml(state.playerName || '下北澤ホモ')}" maxlength="16"
+      style="width:100%; padding:10px 14px; border:1.5px solid var(--border-strong); border-radius:12px; font-size:1rem; font-weight:700;" />
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="primary" style="flex:1;" onclick="saveEditedPlayerName()">💾 儲存名稱</button>
+      <button onclick="closeModal()">取消</button>
+    </div>
+  `);
+}
+function saveEditedPlayerName() {
+  const el = document.getElementById('editPlayerNameInput');
+  const val = (el ? el.value : '').trim();
+  if (!val) return alert('請輸入有效的玩家名稱！');
+  state.playerName = val.slice(0, 16);
+  saveState(); closeModal(); renderMain();
+}
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function updateLobbyLiveWidgets() {
+  const cal = getCalendarInfo(state.gameMins);
+  const wMeta = WEATHER_META[state.weatherId] || WEATHER_META.sunny;
+  const th = getTimeOfDayTheme(cal.hour);
+  const vEl = document.getElementById('lbVeggies'); if (vEl) vEl.textContent = state.veggies.toLocaleString();
+  const cEl = document.getElementById('lbCrystal'); if (cEl) cEl.textContent = state.items['身才晶液'];
+  const sEl = document.getElementById('lbSatiety'); if (sEl) sEl.textContent = state.satiety.toFixed(1) + '%';
+  const tEl = document.getElementById('lbClockLine');
+  if (tEl) tEl.innerHTML = `${cal.year}年 ${cal.month}/${cal.day} (${cal.weekday}) <b>${cal.hh}:${cal.mm}</b> ｜ ${th.label} ｜ ${cal.season.icon}${cal.season.name}季 ｜ ${wMeta.icon}${wMeta.name}`;
+}
+
+function renderLobby(root) {
+  const cal = getCalendarInfo(state.gameMins);
+  const wMeta = WEATHER_META[state.weatherId] || WEATHER_META.sunny;
+  const th = getTimeOfDayTheme(cal.hour);
+  lastLobbyPeriod = th.key + '_' + state.weatherId;
+  const tabs = getSystemTabMeta();
+  const fixedCode = state.recoveryCodeUnlocked && isValidFixedCode(state.fixedRecoveryCode) ? state.fixedRecoveryCode : null;
+  const highestStage = state.clearedStages.length > 0 ? state.clearedStages[state.clearedStages.length - 1] : '尚未通關';
+
+  root.innerHTML = `
+    <div class="lobby-shell">
+      <div class="lobby-bg-layer">${buildLobbyWallpaperSvg(cal, state.weatherId)}</div>
+
+      <!-- 大廳上方：貨幣、飽食度與快捷功能 -->
+      <div class="lobby-top-bar">
+        <div class="lobby-top-currencies">
+          <div class="hud-pill veggie">🥕 <span id="lbVeggies">${state.veggies.toLocaleString()}</span></div>
+          <div class="hud-pill crystal">💎 <span id="lbCrystal">${state.items['身才晶液']}</span></div>
+          <div class="hud-pill satiety ${state.satiety < 30 ? 'low' : ''}">🍖 <span id="lbSatiety">${state.satiety.toFixed(1)}%</span></div>
+          ${cal.isThursday ? '<span class="mini-pill amber">🎉 週四特賣日 (+50%草飼/半價)</span>' : ''}
+          ${state.satiety <= 0 ? '<span class="mini-pill red">⚠️ 飢餓中</span>' : ''}
+        </div>
+        <div class="lobby-top-actions">
+          <button class="btn-glass" onclick="fastForwardToNextOpen()">⏩ 跳至 09:00</button>
+          <button class="btn-glass" onclick="openTutorialModal('lobby')">❔ 大廳教學</button>
+          <button class="btn-glass" onclick="openChangelogModal()">📋 更新日誌</button>
+          <button class="btn-glass" onclick="openOpeningStory(true)">📖 故事檔案</button>
+          <button class="btn-glass" style="background:rgba(245,158,11,0.88); color:#fff; border-color:#fde68a;" onclick="openSettingsModal()">⚙️ 設定/存檔</button>
+        </div>
+      </div>
+
+      <div class="lobby-body">
+        <!-- 大廳左上方：個人資料卡 -->
+        <div class="profile-card">
+          <div class="profile-head">
+            <div class="profile-avatar">${getPlayerAvatar()}</div>
+            <div style="min-width:0; flex:1;">
+              <div class="profile-name-row">
+                <span class="profile-name">${escapeHtml(state.playerName || '下北澤ホモ')}</span>
+                <button class="sm" style="padding:2px 7px; font-size:0.7rem; background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.22);" onclick="openEditNameModal()">✏️ 改名</button>
+              </div>
+              <div style="font-size:0.77rem; color:#fde68a; font-weight:700; margin-top:3px;">🌱 ${state.grassLevel} 級草牧主 ｜ 下北澤・淺草寺 v0.6</div>
+            </div>
+          </div>
+
+          <div class="profile-code-box">
+            <div>
+              <div style="font-size:0.69rem; color:#cbd5e1; font-weight:700;">🔑 專屬固定找回碼</div>
+              <div class="profile-code-val">${fixedCode ? fixedCode : '🔒 5級草開啟王道銀行生成'}</div>
+            </div>
+            ${fixedCode ? `<button class="sm amber" onclick="copyTextQuick('${fixedCode}', this)">複製</button>` : ''}
+          </div>
+
+          <div class="profile-stats">
+            <div class="profile-stat-item"><div class="k">主線進度</div><div class="v">${highestStage}</div></div>
+            <div class="profile-stat-item"><div class="k">無盡最高</div><div class="v">${state.endlessBestFloor > 0 ? `第${state.endlessBestFloor}層` : '—'}</div></div>
+            <div class="profile-stat-item"><div class="k">成就領取</div><div class="v">${state.claimedAch.length}/${ACHIEVEMENTS.length}</div></div>
+          </div>
+
+          <div class="lobby-time-card">
+            <div id="lbClockLine">${cal.year}年 ${cal.month}/${cal.day} (${cal.weekday}) <b>${cal.hh}:${cal.mm}</b> ｜ ${th.label} ｜ ${cal.season.icon}${cal.season.name}季 ｜ ${wMeta.icon}${wMeta.name}</div>
+            <div style="color:#cbd5e1; margin-top:4px; font-size:0.75rem;">${th.desc}</div>
+          </div>
+        </div>
+
+        <!-- 中央觀景留白（展示動態鳥居桌布） -->
+        <div class="lobby-center-spacer">
+          <div class="lobby-center-sign">
+            <div style="font-size:0.78rem; color:#fde68a; font-weight:800; letter-spacing:0.12em;">⛩️ SHIMOKITAZAWA・ASAKUSA</div>
+            <div style="font-size:1.05rem; font-weight:900; margin-top:2px;">歡迎回來，${escapeHtml(state.playerName || '下北澤ホモ')}！</div>
+            <div style="font-size:0.76rem; color:#cbd5e1; margin-top:3px;">從右側功能欄選擇系統出發（點擊將顯示系統載入畫面）</div>
+          </div>
+        </div>
+
+        <!-- 大廳右側：所有功能按鈕 -->
+        <div class="lobby-dock">
+          <div class="lobby-dock-title">
+            <span>🧭 下北澤設施導覽</span>
+            <span>${cal.templeClosed ? '⛩️寺休' : cal.marketBankClosed ? '🛒🏦休' : '🟢全營業'}</span>
+          </div>
+          ${tabs.map(t => {
+            const locked = state.grassLevel < t.req;
+            return `<button class="lobby-nav-btn ${t.primary ? 'primary-dock' : ''}" ${locked ? 'disabled' : ''} onclick="switchTab('${t.id}')">
+              <div class="lobby-nav-left">
+                <span class="lobby-nav-icon">${t.icon}</span>
+                <div>
+                  <div class="lobby-nav-name">${t.label}${t.dot ? ' <span class="badge-dot"></span>' : ''}</div>
+                  <div class="lobby-nav-sub">${locked ? `🔒 需達成 ${t.req} 級草解鎖` : t.sub}</div>
+                </div>
+              </div>
+              <span style="font-weight:900; font-size:0.9rem;">${locked ? '🔒' : '→'}</span>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ==================== HEADER & NAV (INSIDE SUB-SYSTEMS) ====================
 function renderHUD() {
   const now = Date.now(), cal = getCalendarInfo(state.gameMins);
   const wMeta = WEATHER_META[state.weatherId] || WEATHER_META.sunny;
+  if (document.body) {
+    if (state.activeTab === 'lobby') document.body.classList.add('in-lobby');
+    else document.body.classList.remove('in-lobby');
+  }
   document.getElementById('calendarMeta').innerHTML = `
     <span>${cal.year}年 ${cal.month}/${cal.day} (${cal.weekday}) ${cal.hh}:${cal.mm}</span>
     <span class="season-dot season-${cal.seasonKey}">${cal.season.icon} ${cal.season.name}</span>
@@ -1297,45 +2233,79 @@ function renderHUD() {
     <div class="hud-pill veggie">🥕 ${state.veggies.toLocaleString()}</div>
     <div class="hud-pill crystal">💎 ${state.items['身才晶液']}</div>
     <div class="hud-pill satiety ${state.satiety < 30 ? 'low' : ''}">🍖 ${state.satiety.toFixed(1)}%</div>
-    <button class="pill" onclick="openChangelogModal()">📋 更新日誌</button>
-    <button class="pill" onclick="showStoryModal()">📖 檔案</button>
-    <button class="primary pill" onclick="openSettingsModal()">⚙️ 設定/存檔</button>
+    <button class="pill" onclick="openTutorialModal(getCurrentTutorialKey())">❔ 教學</button>
+    <button class="pill" onclick="openChangelogModal()">📋 日誌</button>
+    <button class="primary pill" onclick="openSettingsModal()">⚙️ 設定</button>
   `;
 }
 
+function getCurrentTutorialKey() {
+  if (state.activeTab === 'journey' && state.journeySubtab !== 'hub') return state.journeySubtab;
+  return state.activeTab || 'lobby';
+}
+
 function renderNav() {
-  const hasFreePray = state.grassLevel >= 2 && !state.freePrayUsed;
-  const unclaimedAch = ACHIEVEMENTS.some(a => !state.claimedAch.includes(a.id) && a.check(state));
-  const tabs = [
-    { id: 'pasture', label: '🌱 淺草牧場', req: 1 },
-    { id: 'market', label: '🛒 淺草超市', req: 1 },
-    { id: 'journey', label: '⚔️ 征途系統', req: 2, dot: hasFreePray },
-    { id: 'bank', label: '🏦 王道銀行', req: 5, dot: state.grassLevel >= 5 && !state.recoveryCodeUnlocked },
-    { id: 'temple', label: '⛩️ 淺草寺', req: 10 },
-    { id: 'codex', label: '📖 物品圖鑑', req: 1 },
-    { id: 'ach', label: '🏆 成就', req: 1, dot: unclaimedAch }
-  ];
+  const tabs = getSystemTabMeta();
   document.getElementById('mainNav').innerHTML = tabs.map(t => {
     const locked = state.grassLevel < t.req;
     return `<button class="nav-tab ${state.activeTab === t.id ? 'active' : ''}" ${locked ? 'disabled' : ''} onclick="switchTab('${t.id}')">
-      ${t.label}${t.dot ? ' <span class="badge-dot"></span>' : ''}${locked ? ` 🔒 (${t.req}級草)` : ''}
+      ${t.icon} ${t.label}${t.dot ? ' <span class="badge-dot"></span>' : ''}${locked ? ` 🔒 (${t.req}級草)` : ''}
     </button>`;
   }).join('');
 }
 
-function switchTab(id) {
+function goLobby(skipLoading = false) {
+  switchTab('lobby', skipLoading);
+}
+
+function switchTab(id, skipLoading = false) {
   if (tilesGame.timerId) { clearInterval(tilesGame.timerId); tilesGame.timerId = null; }
-  tilesGame.active = false; state.activeTab = id;
-  saveState(); renderNav(); renderMain();
-  if (id === 'bank' && state.grassLevel >= 5 && !state.recoveryCodeUnlocked) {
-    tilesGame.pendingRecoveryPrompt = false;
-    unlockRecoveryCode(true);
-  }
+  tilesGame.active = false;
+  const metaMap = {
+    lobby: { label: '下北澤主大廳', icon: '🏠' },
+    pasture: { label: '淺草牧場', icon: '🌱' },
+    market: { label: '淺草超市', icon: '🛒' },
+    journey: { label: '征途系統', icon: '⚔️' },
+    bank: { label: '王道銀行', icon: '🏦' },
+    temple: { label: '淺草寺', icon: '⛩️' },
+    codex: { label: '下北澤圖鑑', icon: '📖' },
+    ach: { label: '成就系統', icon: '🏆' }
+  };
+  const targetMeta = metaMap[id] || { label: id, icon: '⛩️' };
+  const doSwitch = () => {
+    state.activeTab = id;
+    // 點擊具備多個支系統的系統時，顯示所有支系統入口按鈕
+    if (id === 'journey' && !battle) state.journeySubtab = 'hub';
+    if (id === 'bank') state.bankSubtab = 'hub';
+    if (id === 'temple') state.templeSubtab = 'hub';
+    if (id === 'codex') state.codexSubtab = 'hub';
+    saveState(); renderHUD(); renderNav(); renderMain();
+    if (id === 'bank' && state.grassLevel >= 5 && !state.recoveryCodeUnlocked) {
+      tilesGame.pendingRecoveryPrompt = false;
+      unlockRecoveryCode(true);
+    } else {
+      maybeShowTutorial(id);
+    }
+  };
+  if (skipLoading) doSwitch();
+  else showSystemLoading(targetMeta.label, targetMeta.icon, doSwitch);
+}
+
+function enterSubSystem(sys, sub, label, icon) {
+  showSystemLoading(label, icon, () => {
+    if (sys === 'journey') state.journeySubtab = sub;
+    if (sys === 'bank') state.bankSubtab = sub;
+    if (sys === 'temple') state.templeSubtab = sub;
+    if (sys === 'codex') state.codexSubtab = sub;
+    saveState(); renderHUD(); renderMain();
+    maybeShowTutorial(sub);
+  }, 300);
 }
 
 function renderMain() {
   const root = document.getElementById('mainContent');
-  if (state.activeTab === 'pasture') renderPasture(root);
+  if (state.activeTab === 'lobby') renderLobby(root);
+  else if (state.activeTab === 'pasture') renderPasture(root);
   else if (state.activeTab === 'market') renderMarket(root);
   else if (state.activeTab === 'journey') renderJourney(root);
   else if (state.activeTab === 'bank') renderBank(root);
@@ -1358,8 +2328,8 @@ function renderPasture(root) {
           <h2>🌱 淺草牧場・雷普 PY 獸</h2>
           <div class="muted">從最底下那排點擊或按下 <b>${state.keys.map(k => k.toUpperCase()).join(' / ')}</b>，賺取蔬菜棒並升級牧草！</div>
           <div style="display:flex; justify-content:center; gap:8px; margin-top:12px;">
-            <button class="pill ${tilesGame.mode === 'endless' ? 'primary' : ''}" onclick="startTilesGame('endless')">♾️ 無盡農資源</button>
-            <button class="pill ${tilesGame.mode === 'timed' ? 'primary' : ''}" onclick="startTilesGame('timed')">⏱️ 20秒挑戰</button>
+            <button class="pill ${tilesGame.mode === 'endless' ? 'primary' : ''}" onclick="startTilesGame('endless', false)">♾️ 無盡農資源</button>
+            <button class="pill ${tilesGame.mode === 'timed' ? 'primary' : ''}" onclick="startTilesGame('timed', false)">⏱️ 20秒挑戰</button>
           </div>
         </div>
         <div class="tiles-shell">
@@ -1374,8 +2344,7 @@ function renderPasture(root) {
                 ${[0, 1, 2, 3].map(cIdx => {
                   const isTarget = cIdx === targetCol, isWrong = rIdx === 4 && tilesGame.wrongCell === cIdx;
                   return `<div class="tile-cell ${isTarget ? 'target' : ''} ${isWrong ? 'wrong-flash' : ''}"
-                    onmousedown="${rIdx === 4 ? `tapTileColumn(${cIdx})` : ''}"
-                    ontouchstart="${rIdx === 4 ? `event.preventDefault();tapTileColumn(${cIdx})` : ''}">
+                    onpointerdown="${rIdx === 4 ? `event.preventDefault();tapTileColumn(${cIdx})` : ''}">
                     ${isTarget ? `<div class="py-txt">PY</div><div class="py-sub">${rIdx === 4 ? '點擊/按鍵' : 'PY獸'}</div>` : ''}
                   </div>`;
                 }).join('')}
@@ -1385,12 +2354,12 @@ function renderPasture(root) {
               <div class="board-overlay">
                 <h2 style="margin:0;">⏱️ 挑戰結束！</h2>
                 <div class="muted">得分：<b>${tilesGame.score}</b> ｜ 獲得：🥕 <b>${tilesGame.sessionEarned.toLocaleString()}</b></div>
-                <button class="primary" onclick="startTilesGame('${tilesGame.mode}')">再撅一次</button>
+                <button class="primary" onclick="startTilesGame('${tilesGame.mode}', false)">再撅一次</button>
               </div>
             ` : ''}
           </div>
           <div class="tiles-keys">
-            ${state.keys.map((k, i) => `<div class="tiles-key" onmousedown="tapTileColumn(${i})">${k.toUpperCase()}</div>`).join('')}
+            ${state.keys.map((k, i) => `<div class="tiles-key" onpointerdown="event.preventDefault();tapTileColumn(${i})">${k.toUpperCase()}</div>`).join('')}
           </div>
         </div>
         <div style="display:flex; justify-content:space-between; font-size:0.84rem; font-weight:700; margin-bottom:6px;">
@@ -1432,6 +2401,7 @@ function renderPasture(root) {
           <div class="tier-row"><span><b>[2 級草]</b> 征途系統 + 免費自選普池祈禱</span>${state.grassLevel >= 2 ? '<span class="mini-pill green">已解鎖</span>' : '<span class="muted">未解鎖</span>'}</div>
           <div class="tier-row"><span><b>[5 級草]</b> 王道銀行、OP 節點 與 專屬找回碼生成</span>${state.grassLevel >= 5 ? '<span class="mini-pill green">已解鎖</span>' : '<span class="muted">未解鎖</span>'}</div>
           <div class="tier-row"><span><b>[10 級草]</b> 淺草寺（風狂草、衣直草、青青草）</span>${state.grassLevel >= 10 ? '<span class="mini-pill green">已解鎖</span>' : '<span class="muted">未解鎖</span>'}</div>
+          <div class="tier-row"><span><b>[12 級草＋1-1]</b> 征途副本（身才晶液／菊花）</span>${(state.grassLevel >= 12 && state.clearedStages.includes('1-1')) ? '<span class="mini-pill green">已解鎖</span>' : '<span class="muted">未解鎖</span>'}</div>
         </div>
 
         <div class="card">
@@ -1568,11 +2538,43 @@ function claimFreePrayHero(name) {
   alert(`🙏 祈禱完成！已免費獲得普池勇者「${name}」並編入隊伍！`);
 }
 
+const DUNGEON_SPECS = {
+  crystal: {
+    id: 'crystal', name: '💎 身才晶液副本', icon: '💎', itemKey: '身才晶液',
+    desc: '深入野獸礦坑核心開採高純度身才晶液！難度 1～10 掉落 10～600（隨機浮動 ±2～±18）。',
+    drops: [10, 40, 85, 140, 205, 280, 360, 445, 525, 600],
+    variance: [2, 4, 6, 8, 10, 11, 13, 15, 16, 18],
+    bossNames: ['礦坑PY獸領主', '結晶阿斯莫德', '身才守護巨像', '野獸礦脈之王']
+  },
+  flower: {
+    id: 'flower', name: '🌼 菊花副本', icon: '🌼', itemKey: '盛放的菊花',
+    desc: '勇闖菊花花海收割專武鍛造素材！難度 1～10 掉落 10～50（隨機浮動 ±2～±6）。',
+    drops: [10, 14, 18, 22, 27, 32, 36, 41, 45, 50],
+    variance: [2, 2, 3, 3, 4, 4, 5, 5, 6, 6],
+    bossNames: ['狂亂大菊花', '百花楚男長老', '彩菊妖王', '盛放之主']
+  }
+};
+
+function isDungeonUnlocked() { return state.grassLevel >= 12 && state.clearedStages.includes('1-1'); }
+function isEndlessUnlocked() { return (state.clearedDungeons || []).length > 0; }
+
 function renderJourney(root) {
+  const dungeonOpen = isDungeonUnlocked();
+  const endlessOpen = isEndlessUnlocked();
   const subs = [
-    { id: 'gacha', label: '🎰 征途招募 & 商店' },
-    { id: 'train', label: '💪 征途訓練 & 專武鍛造' },
-    { id: 'battle', label: '⚔️ 征途之路 (戰鬥)' }
+    { id: 'gacha', icon: '🎰', label: '征途招募 & 商店', desc: '恐龍發掘召喚勇者與專武、懲罰兌換商店', locked: false },
+    { id: 'train', icon: '💪', label: '征途訓練 & 專武鍛造', desc: '能力升級、解放種子突破、專武強化與同名突破', locked: false },
+    { id: 'battle', icon: '⚔️', label: '征途之路 (主線)', desc: `主線關卡 1-1 ～ 6-5（已通關 ${state.clearedStages.length}/${STAGES.length}）`, locked: false },
+    {
+      id: 'dungeon', icon: '🌀', label: '征途副本', cls: 'dungeon-card',
+      desc: dungeonOpen ? '身才晶液副本＆菊花副本（難度 1～10）' : `🔒 需達成 12 級草(${state.grassLevel}/12) 並通過主線 1-1(${state.clearedStages.includes('1-1') ? '✓' : '未通關'})`,
+      locked: !dungeonOpen
+    },
+    {
+      id: 'endless', icon: '🔥', label: '無盡地獄', cls: 'hell-card',
+      desc: endlessOpen ? `無限爬層挑戰・歷史最高：第 ${state.endlessBestFloor || 0} 層` : '🔒 通過任意難度「征途副本」後開啟',
+      locked: !endlessOpen
+    }
   ];
   const freePrayBanner = !state.freePrayUsed ? `
     <div class="card-banner">
@@ -1583,11 +2585,148 @@ function renderJourney(root) {
       <button class="amber" onclick="openFreePrayModal()">立即免費自選勇者 →</button>
     </div>
   ` : '';
-  root.innerHTML = `${freePrayBanner}<div class="subtabs">${subs.map(s => `<button class="pill ${state.journeySubtab === s.id ? 'active' : ''}" onclick="state.journeySubtab='${s.id}'; renderMain();">${s.label}</button>`).join('')}</div><div id="journeyBody"></div>`;
+
+  // Active battle takes over cleanly
+  if (battle) {
+    root.innerHTML = `<div id="journeyBody"></div>`;
+    renderBattleView(document.getElementById('journeyBody'));
+    return;
+  }
+
+  // Multi-subsystem Hub when entering Journey
+  if (!state.journeySubtab || state.journeySubtab === 'hub') {
+    root.innerHTML = `
+      ${freePrayBanner}
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h2 style="margin:0;">⚔️ 征途系統 — 選擇支系統</h2>
+            <div class="muted">征途系統包含 5 大支系統，請選擇要前往的區域：</div>
+          </div>
+          <button class="sm" onclick="openTutorialModal('journey')">❔ 征途總覽教學</button>
+        </div>
+        <div class="subhub-grid">
+          ${subs.map(s => `
+            <button class="subhub-card ${s.cls || ''}" ${s.locked ? 'disabled' : ''} onclick="enterSubSystem('journey','${s.id}','${s.label}','${s.icon}')">
+              <div>
+                <div class="subhub-icon">${s.icon}</div>
+                <div style="font-weight:900; font-size:1.02rem; margin-top:8px;">${s.label}</div>
+                <div class="muted" style="font-size:0.8rem; margin-top:4px; line-height:1.5;">${s.desc}</div>
+              </div>
+              <span class="mini-pill ${s.locked ? 'slate' : 'blue'}">${s.locked ? '🔒 尚未解鎖' : '點擊進入 →'}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  root.innerHTML = `
+    ${freePrayBanner}
+    <div class="subtabs">
+      <button class="pill" onclick="state.journeySubtab='hub'; renderMain();">⬅️ 全部支系統</button>
+      ${subs.map(s => `<button class="pill ${state.journeySubtab === s.id ? 'active' : ''}" ${s.locked ? 'disabled' : ''} onclick="enterSubSystem('journey','${s.id}','${s.label}','${s.icon}')">${s.icon} ${s.label}${s.locked ? ' 🔒' : ''}</button>`).join('')}
+    </div>
+    <div id="journeyBody"></div>
+  `;
   const body = document.getElementById('journeyBody');
   if (state.journeySubtab === 'gacha') renderGacha(body);
   else if (state.journeySubtab === 'train') renderTraining(body);
+  else if (state.journeySubtab === 'dungeon') renderDungeons(body);
+  else if (state.journeySubtab === 'endless') renderEndlessHell(body);
   else renderBattleView(body);
+}
+
+let selectedDungeonKey = 'crystal';
+function renderDungeons(body) {
+  if (!isDungeonUnlocked()) {
+    body.innerHTML = `<div class="card"><h3>🔒 征途副本尚未解鎖</h3><p class="muted">需達成 <b>12 級草</b>（目前 ${state.grassLevel} 級草）且通過<b>主線 1-1</b>（${state.clearedStages.includes('1-1') ? '已通關' : '尚未通關'}）後開啟！</p></div>`;
+    return;
+  }
+  const d = DUNGEON_SPECS[selectedDungeonKey] || DUNGEON_SPECS.crystal;
+  const owned = Object.keys(state.heroes);
+  body.innerHTML = `
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <h2 style="margin:0;">🌀 征途資源副本（難度 1～10）</h2>
+          <div class="muted">通關任意難度副本即可解鎖終極玩法「🔥 無盡地獄」！目前出戰隊伍：<b>${state.team.length > 0 ? state.team.join('、') : '尚未編隊（請至下方選擇）'}</b></div>
+        </div>
+        <button class="sm" onclick="openTutorialModal('dungeon')">❔ 副本教學</button>
+      </div>
+      ${owned.length > 0 ? `
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;">
+          ${owned.map(n => { const inT = state.team.includes(n); return `<button class="sm ${inT ? 'primary' : ''}" onclick="toggleTeam('${n}')">${HERO_TEMPLATES[n].avatar} ${n} ${inT ? '✓' : ''}</button>`; }).join('')}
+        </div>
+      ` : ''}
+      <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+        <button class="${selectedDungeonKey === 'crystal' ? 'purple' : ''}" onclick="selectedDungeonKey='crystal'; renderMain();">💎 身才晶液副本（掉 10～600）</button>
+        <button class="${selectedDungeonKey === 'flower' ? 'amber' : ''}" onclick="selectedDungeonKey='flower'; renderMain();">🌼 菊花副本（掉 10～50）</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>${d.name}</h3>
+      <p class="muted" style="margin-top:0;">${d.desc}</p>
+      <div class="diff-grid">
+        ${d.drops.map((baseDrop, idx) => {
+          const lv = idx + 1;
+          const v = d.variance[idx];
+          const minD = Math.max(1, baseDrop - v), maxD = baseDrop + v;
+          const clearKey = `${d.id}_${lv}`;
+          const cleared = (state.clearedDungeons || []).includes(clearKey);
+          return `<div class="diff-card">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <b>難度 ${lv}</b>
+                ${cleared ? '<span class="mini-pill green" style="padding:1px 6px; font-size:0.68rem;">✓ 已通關</span>' : ''}
+              </div>
+              <div class="muted" style="font-size:0.77rem; margin-top:4px;">基礎掉落：<b>${d.icon} ${baseDrop}</b></div>
+              <div class="muted" style="font-size:0.74rem;">隨機增減：<b>±${v}</b>（${minD}～${maxD}）</div>
+            </div>
+            <button class="primary sm" onclick="startDungeonBattle('${d.id}', ${lv})">挑戰難度 ${lv}</button>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderEndlessHell(body) {
+  if (!isEndlessUnlocked()) {
+    body.innerHTML = `<div class="card"><h3>🔒 無盡地獄尚未解鎖</h3><p class="muted">請先於「🌀 征途副本」通關任意一個副本（身才晶液或菊花副本皆可）以開啟無盡地獄！</p></div>`;
+    return;
+  }
+  const owned = Object.keys(state.heroes);
+  body.innerHTML = `
+    <div class="hell-banner">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+        <div>
+          <span class="mini-pill red" style="background:rgba(239,68,68,0.28); color:#fecaca; border-color:#f87171;">ENDLESS HELL・無限深淵</span>
+          <h2 style="margin:8px 0 4px; color:#ffffff; font-size:1.4rem;">🔥 無盡地獄</h2>
+          <p style="margin:0; color:#fecaca; font-size:0.86rem; max-width:560px; line-height:1.6;">
+            層數永無止境的惡臭煉獄！每深入一層，魔物戰力與掉落獎勵全面攀升，每 5 層更將迎戰狂暴地獄首領。通關每層皆可選擇繼續挑戰或結算帶走累積戰利品！
+          </p>
+        </div>
+        <div style="background:rgba(0,0,0,0.35); border:1px solid rgba(248,113,113,0.45); border-radius:14px; padding:12px 18px; text-align:center;">
+          <div style="font-size:0.74rem; color:#fecaca;">歷史最高紀錄</div>
+          <div style="font-size:1.65rem; font-weight:900; color:#fde68a;">第 ${state.endlessBestFloor || 0} 層</div>
+        </div>
+      </div>
+      <div style="margin-top:16px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <button class="danger" style="padding:11px 22px; font-size:0.95rem;" onclick="startEndlessBattle(1)">🔥 從第 1 層踏入無盡地獄</button>
+        <button style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);" onclick="openTutorialModal('endless')">❔ 無盡地獄規則</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <h3>👥 出戰隊伍編成（最多 3 位勇者）</h3>
+      ${owned.length === 0 ? `<p class="muted">尚未擁有勇者。</p>` : `
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+          ${owned.map(n => { const st = getHeroTotalStats(n), inT = state.team.includes(n); return `<button class="${inT ? 'primary' : ''}" onclick="toggleTeam('${n}')">${HERO_TEMPLATES[n].avatar} ${n} (ATK ${st.atk}) ${inT ? '✓' : ''}</button>`; }).join('')}
+        </div>
+      `}
+    </div>
+  `;
 }
 
 function rollWeighted(list) {
@@ -1875,14 +3014,99 @@ function previewInmusaurusAnim() {
   state.skipGachaAnim = prevSkip;
 }
 
+function openGachaRateModal(poolKey) {
+  const lim = getLimitedBannerTiming();
+  const limWep = EXCLUSIVE_WEAPONS[lim.hero];
+  const sections = {
+    stdHero: {
+      title: '🌟 角色常駐獎池 — 招募機率說明',
+      cost: '單抽 🥕 1,500 ｜ 十連 🥕 15,000',
+      pity: '120 抽必中普池勇者（出角後重置計數）',
+      rows: [
+        ['普池勇者（10位均分）', '1.0%'],
+        ['冷藏咖哩（1～100個）', '50.0%'],
+        ['聖水（1～10個）', '20.0%'],
+        ['解放種子（1～10個）', '10.0%'],
+        ['吃不完的懲罰（×1）', '19.0%']
+      ]
+    },
+    limHero: {
+      title: `✨ 角色限定獎池（本期 UP：${lim.hero}）— 招募機率說明`,
+      cost: '單抽 🥕 3,000 ｜ 十連 🥕 30,000（現實每週輪替）',
+      pity: '100 抽小保底（75% 普池 / 25% 當期限定）；200 抽大保底必中當期限定勇者',
+      rows: [
+        [`當期限定勇者（${lim.hero}）`, '0.1%'],
+        ['普池勇者（10位均分）', '0.5%'],
+        ['冷藏咖哩（1～100個）', '49.7%'],
+        ['聖水（1～10個）', '19.9%'],
+        ['解放種子（1～10個）', '9.9%'],
+        ['吃不完的懲罰（×1）', '19.9%']
+      ]
+    },
+    stdWep: {
+      title: '🗡️ 專武常駐獎池 — 招募機率說明',
+      cost: '單抽 💎 120 身才晶液 ｜ 十連 💎 1,200 身才晶液',
+      pity: '累計 300 抽可自選任意專武 1 把（限 1 次）',
+      rows: [
+        ['獨特傳奇專武', '1.0%'],
+        ['通用神話專武', '10.0%'],
+        ['冷藏咖哩（1～100個）', '60.0%'],
+        ['解放種子（1～10個）', '10.0%'],
+        ['盛放的菊花（1～5個）', '19.0%']
+      ]
+    },
+    limWep: {
+      title: `🔥 專武限定獎池（UP：${limWep.name}）— 招募機率說明`,
+      cost: '單抽 💎 150 身才晶液 ｜ 十連 💎 1,500 身才晶液',
+      pity: '120 抽保底當期專屬獨特專武（限 1 次）',
+      rows: [
+        [`當期專屬獨特專武（${limWep.name}）`, '0.1%'],
+        ['一般獨特傳奇專武', '10.0%'],
+        ['盛放的菊花（1～10個）', '89.9%']
+      ]
+    }
+  };
+  const s = sections[poolKey] || sections.stdHero;
+  showModal(s.title, `
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+      <button class="sm ${poolKey==='stdHero'?'primary':''}" onclick="openGachaRateModal('stdHero')">角色常駐</button>
+      <button class="sm ${poolKey==='limHero'?'purple':''}" onclick="openGachaRateModal('limHero')">角色限定</button>
+      <button class="sm ${poolKey==='stdWep'?'primary':''}" onclick="openGachaRateModal('stdWep')">專武常駐</button>
+      <button class="sm ${poolKey==='limWep'?'amber':''}" onclick="openGachaRateModal('limWep')">專武限定</button>
+    </div>
+    <div class="card-box" style="margin-bottom:12px;">
+      <div style="font-size:0.84rem; margin-bottom:4px;"><b>消耗：</b>${s.cost}</div>
+      <div style="font-size:0.84rem; color:var(--indigo-text);"><b>保底機制：</b>${s.pity}</div>
+    </div>
+    <table style="width:100%; border-collapse:collapse; font-size:0.86rem;">
+      <thead>
+        <tr style="border-bottom:1.5px solid var(--border-strong); text-align:left;">
+          <th style="padding:8px 6px;">品項分類</th>
+          <th style="padding:8px 6px; text-align:right;">基礎機率</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${s.rows.map(([label, rate]) => `
+          <tr style="border-bottom:1px solid var(--border);">
+            <td style="padding:8px 6px; font-weight:600;">${label}</td>
+            <td style="padding:8px 6px; text-align:right; font-weight:800; color:var(--navy);">${rate}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    <div class="muted" style="font-size:0.77rem; margin-top:10px;">※ 重複獲得同勇者會轉為該角色命魂（滿 4 命後轉為 10 萬蔬菜棒）。</div>
+  `);
+}
+
 function renderGacha(body) {
   const lim = getLimitedBannerTiming();
   const limWep = EXCLUSIVE_WEAPONS[lim.hero];
   const hasAnyTicket = state.items['隨機普池角色卷'] > 0 || state.items['隨機限定角色卷'] > 0 || state.items['隨機神話專武卷'] > 0 || state.items['自選傳奇專武卷'] > 0 || state.items['自選限定角色卷'] > 0;
   body.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
-      <div class="muted">🦖 招募時將啟動<b>「インムザウルス発掘作戦（淫夢恐龍）」</b>全螢幕抽獎演出！</div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div class="muted">🦖 招募將啟動<b>「インムザウルス発掘作戦」</b>全螢幕恐龍發掘演出；點擊各獎池右上角 <b>?</b> 可檢視詳細機率。</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button class="sm" onclick="openTutorialModal('gacha')">❔ 招募教學</button>
         <button class="sm" onclick="previewInmusaurusAnim()">🦖 預覽恐龍動畫</button>
         <button class="sm ${!state.skipGachaAnim ? 'success' : ''}" onclick="state.skipGachaAnim=!state.skipGachaAnim; saveState(); renderMain();">
           ${state.skipGachaAnim ? '⚡ 動畫：跳過' : '🎬 動畫：開啟'}
@@ -1891,11 +3115,14 @@ function renderGacha(body) {
     </div>
     <div class="grid-2">
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h3>🌟 角色常駐獎池（10位普池）</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <h3 style="margin:0;">🌟 角色常駐獎池</h3>
+            <button class="info-q-btn" title="查看招募機率說明" aria-label="查看角色常駐機率說明" onclick="openGachaRateModal('stdHero')">?</button>
+          </div>
           <span class="mini-pill slate">保底 ${state.pity.stdHero}/120</span>
         </div>
-        <p class="muted">1抽消耗 🥕 1,500 ｜ 普池 1%・咖哩 50%・聖水 20%・種子 10%・懲罰 19%</p>
+        <p class="muted" style="margin-top:8px;">單抽消耗 🥕 1,500 ｜ 收錄 10 位常駐普池勇者與育成物資</p>
         <div style="display:flex; gap:8px; margin-top:12px;">
           <button class="primary" ${state.veggies < 1500 ? 'disabled' : ''} onclick="pullHero('std', 1)">單抽 (1,500)</button>
           <button class="primary" ${state.veggies < 15000 ? 'disabled' : ''} onclick="pullHero('std', 10)">十連抽 (15,000)</button>
@@ -1904,11 +3131,14 @@ function renderGacha(body) {
 
       <div class="card" style="border-color:var(--purple-border);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-          <h3>✨ 角色限定獎池（本期 UP：${lim.hero}）</h3>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <h3 style="margin:0;">✨ 角色限定獎池（UP：${lim.hero}）</h3>
+            <button class="info-q-btn" title="查看招募機率說明" aria-label="查看角色限定機率說明" onclick="openGachaRateModal('limHero')">?</button>
+          </div>
           <span class="mini-pill purple">保底 ${state.pity.limHero}/200</span>
         </div>
         <div class="countdown-bar">⏳ 距離本期限定招募輪替倒數：<span class="live-lim-countdown">${lim.text}</span></div>
-        <p class="muted" style="margin-top:4px;">1抽消耗 🥕 3,000 ｜ 現實每週輪替・100小保底(75%普/25%限)・200大保底限定</p>
+        <p class="muted" style="margin-top:4px;">單抽消耗 🥕 3,000 ｜ 現實每週輪替限定勇者</p>
         <div style="display:flex; gap:8px; margin-top:10px;">
           <button class="purple" ${state.veggies < 3000 ? 'disabled' : ''} onclick="pullHero('lim', 1)">單抽 (3,000)</button>
           <button class="purple" ${state.veggies < 30000 ? 'disabled' : ''} onclick="pullHero('lim', 10)">十連抽 (30,000)</button>
@@ -1916,11 +3146,14 @@ function renderGacha(body) {
       </div>
 
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h3>🗡️ 專武常駐獎池</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <h3 style="margin:0;">🗡️ 專武常駐獎池</h3>
+            <button class="info-q-btn" title="查看招募機率說明" aria-label="查看專武常駐機率說明" onclick="openGachaRateModal('stdWep')">?</button>
+          </div>
           <span class="mini-pill slate">累計 ${state.pity.stdWep}/300</span>
         </div>
-        <p class="muted">1抽消耗 💎 120 身才晶液 ｜ 通用神話10%・獨特傳奇1%・300抽自選專武(限1次)</p>
+        <p class="muted" style="margin-top:8px;">單抽消耗 💎 120 身才晶液 ｜ 通用神話與獨特傳奇專武</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
           <button class="primary" ${state.items['身才晶液'] < 120 ? 'disabled' : ''} onclick="pullWeapon('std', 1)">單抽 (💎120)</button>
           <button class="primary" ${state.items['身才晶液'] < 1200 ? 'disabled' : ''} onclick="pullWeapon('std', 10)">十連抽 (💎1200)</button>
@@ -1930,11 +3163,14 @@ function renderGacha(body) {
 
       <div class="card" style="border-color:var(--amber-border);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-          <h3>🔥 專武限定獎池（UP：${limWep.name}）</h3>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <h3 style="margin:0;">🔥 專武限定獎池（UP：${limWep.name}）</h3>
+            <button class="info-q-btn" title="查看招募機率說明" aria-label="查看專武限定機率說明" onclick="openGachaRateModal('limWep')">?</button>
+          </div>
           <span class="mini-pill amber">${state.pity.limWepUsed ? '保底已用' : `保底 ${state.pity.limWep}/120`}</span>
         </div>
         <div class="countdown-bar">⏳ 距離本期限定專武輪替倒數：<span class="live-lim-countdown">${lim.text}</span></div>
-        <p class="muted" style="margin-top:4px;">1抽消耗 💎 150 身才晶液 ｜ 獨特10%・專屬0.1%・盛放菊花89.9%・120抽保底(限1次)</p>
+        <p class="muted" style="margin-top:4px;">單抽消耗 💎 150 身才晶液 ｜ 本期限時 UP 專屬獨特專武</p>
         <div style="display:flex; gap:8px; margin-top:10px;">
           <button class="amber" ${state.items['身才晶液'] < 150 ? 'disabled' : ''} onclick="pullWeapon('lim', 1)">單抽 (💎150)</button>
           <button class="amber" ${state.items['身才晶液'] < 1500 ? 'disabled' : ''} onclick="pullWeapon('lim', 10)">十連抽 (💎1500)</button>
@@ -2196,7 +3432,10 @@ function renderTraining(body) {
 
     <div class="card" style="margin-top:18px;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-        <h3 style="margin:0;">🗡️ 專武系統（鍛造・詞條・同名突破）</h3>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <h3 style="margin:0;">🗡️ 專武系統（鍛造・詞條・同名突破）</h3>
+          <button class="sm" onclick="openTutorialModal('train')">❔ 訓練與專武教學</button>
+        </div>
         <span class="mini-pill amber">🌼 盛放的菊花：${state.items['盛放的菊花']}</span>
       </div>
       ${state.weapons.length === 0 ? `<p class="muted">尚未擁有專武，請前往「🎰 征途招募」抽取。</p>` : `
@@ -2204,7 +3443,7 @@ function renderTraining(body) {
           ${state.weapons.map(w => {
             const nextPlus = w.plus + 1;
             const flowerCost = nextPlus <= 3 ? 1 : nextPlus <= 6 ? 3 : nextPlus <= 9 ? 5 : nextPlus <= 12 ? 9 : 12;
-            const dupes = state.weapons.filter(x => x.id !== w.id && x.name === w.name && !Object.values(state.heroes).some(hh => hh.weaponId === x.id));
+            const dupes = state.weapons.filter(x => x.id !== w.id && x.name === w.name && (x.breakthrough || 0) < 5);
             const equippedBy = Object.keys(state.heroes).find(hn => state.heroes[hn].weaponId === w.id);
             return `<div class="card-box">
               <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -2217,7 +3456,7 @@ function renderTraining(body) {
               <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
                 <button class="sm ${h.weaponId === w.id ? 'success' : 'primary'}" onclick="equipWeapon('${t.name}','${w.id}')">${h.weaponId === w.id ? '卸下' : '裝備'}</button>
                 <button class="sm" ${w.plus >= 15 || state.items['盛放的菊花'] < flowerCost ? 'disabled' : ''} onclick="enhanceWeapon('${w.id}', ${flowerCost})">${w.plus >= 15 ? '+15 MAX' : `強化+${nextPlus} (🌼${flowerCost})`}</button>
-                ${w.breakthrough < 5 && dupes.length > 0 ? `<button class="amber sm" onclick="breakthroughWeapon('${w.id}')">同名突破</button>` : ''}
+                ${w.breakthrough < 5 && dupes.length > 0 ? `<button class="amber sm" onclick="openWeaponBreakthroughModal('${w.id}')">同名突破 (${dupes.length})</button>` : ''}
               </div>
             </div>`;
           }).join('')}
@@ -2262,22 +3501,180 @@ function enhanceWeapon(wId, cost) {
   if (w.plus % 3 === 0) { const sub = w.subStats[Math.floor(Math.random() * w.subStats.length)]; sub.v += sub.jump; }
   saveState(); renderHUD(); renderMain();
 }
-function breakthroughWeapon(wId) {
+function openWeaponBreakthroughModal(wId) {
   const w = state.weapons.find(x => x.id === wId);
-  const dupeIdx = state.weapons.findIndex(x => x.id !== wId && x.name === w.name && !Object.values(state.heroes).some(hh => hh.weaponId === x.id));
-  if (!w || dupeIdx === -1 || w.breakthrough >= 5) return;
-  state.weapons.splice(dupeIdx, 1); w.breakthrough += 1; saveState(); renderMain();
+  if (!w || (w.breakthrough || 0) >= 5) return;
+  const mats = state.weapons.filter(x => x.id !== w.id && x.name === w.name && (x.breakthrough || 0) < 5);
+  if (mats.length === 0) return alert('目前沒有可用於突破的未突滿同名專武！');
+  showModal(`⚡ 專武同名突破 — ${w.name}`, `
+    <div class="card-box" style="background:#eff6ff; border-color:#93c5fd; margin-bottom:12px;">
+      <div style="font-weight:800; color:#1e3a8a;">目標專武：${w.name} +${w.plus}（目前突破 ${w.breakthrough || 0}/5）</div>
+      <div class="muted" style="font-size:0.8rem; margin-top:3px;">主詞條：${w.mainStat.label} +${Math.round(w.mainStat.v)}${w.mainStat.pct ? '%' : ''} ｜ 消耗未突滿（&lt;5）的同名專武將繼承其突破次數（上限 5）。</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      ${mats.map(m => {
+        const eqBy = Object.keys(state.heroes).find(hn => state.heroes[hn].weaponId === m.id);
+        const afterBt = Math.min(5, (w.breakthrough || 0) + 1 + (m.breakthrough || 0));
+        return `<div class="card-box" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:800;">${m.name} +${m.plus} <span class="mini-pill slate">突破 ${m.breakthrough || 0}/5</span> ${eqBy ? `<span class="mini-pill amber">裝備中：${eqBy}</span>` : ''}</div>
+            <div class="muted" style="font-size:0.76rem; margin-top:2px;">主詞條：${m.mainStat.label} +${Math.round(m.mainStat.v)}${m.mainStat.pct ? '%' : ''} ｜ 突破後：<b>${w.breakthrough || 0}/5 → ${afterBt}/5</b>${eqBy ? '（將自動卸下）' : ''}</div>
+          </div>
+          <button class="amber sm" onclick="confirmBreakthroughWeapon('${w.id}','${m.id}')">消耗此專武突破</button>
+        </div>`;
+      }).join('')}
+    </div>
+  `);
+}
+function confirmBreakthroughWeapon(targetId, matId) {
+  const w = state.weapons.find(x => x.id === targetId);
+  const matIdx = state.weapons.findIndex(x => x.id === matId);
+  if (!w || matIdx === -1 || targetId === matId) return;
+  const mat = state.weapons[matIdx];
+  if (mat.name !== w.name || (w.breakthrough || 0) >= 5 || (mat.breakthrough || 0) >= 5) return;
+  Object.values(state.heroes).forEach(hh => { if (hh.weaponId === mat.id) hh.weaponId = null; });
+  const gained = 1 + (mat.breakthrough || 0);
+  state.weapons.splice(matIdx, 1);
+  w.breakthrough = Math.min(5, (w.breakthrough || 0) + gained);
+  saveState(); closeModal(); renderMain();
+}
+function breakthroughWeapon(wId) {
+  openWeaponBreakthroughModal(wId);
 }
 
-// --- C. 征途之路 (EXACT 1.14514 FORMULA COMBAT) ---
+// --- C. 征途之路・副本・無盡地獄 戰鬥系統 ---
 let battle = null;
+let pendingEndlessState = null;
+
+function getMonsterPortraitSvg(name, isBoss = false) {
+  const n = String(name || '');
+  const bg = isBoss ? 'linear-gradient(135deg,#2e1065,#7f1d1d)' : 'linear-gradient(135deg,#1e293b,#334155)';
+  let art = '';
+  if (n.includes('PY獸')) {
+    art = `<defs><radialGradient id="pyG" cx="50%" cy="40%" r="60%"><stop offset="0%" stop-color="#c084fc"/><stop offset="100%" stop-color="#3b0764"/></radialGradient></defs>
+      <circle cx="50" cy="48" r="34" fill="url(#pyG)" opacity="0.35"/>
+      <path d="M24 72 C22 44 32 22 50 22 C68 22 78 44 76 72 Z" fill="#4c1d95" stroke="#e9d5ff" stroke-width="2.2"/>
+      <polygon points="28,34 18,14 38,24" fill="#a855f7" stroke="#f3e8ff" stroke-width="1.5"/>
+      <polygon points="72,34 82,14 62,24" fill="#a855f7" stroke="#f3e8ff" stroke-width="1.5"/>
+      <ellipse cx="38" cy="46" rx="6" ry="4" fill="#fef08a"/><circle cx="39" cy="46" r="2" fill="#dc2626"/>
+      <ellipse cx="62" cy="46" rx="6" ry="4" fill="#fef08a"/><circle cx="61" cy="46" r="2" fill="#dc2626"/>
+      <path d="M35 60 Q50 70 65 60" fill="#1e1b4b" stroke="#f8fafc" stroke-width="2"/>
+      <polygon points="40,61 44,67 47,62" fill="#fff"/><polygon points="53,62 56,67 60,61" fill="#fff"/>`;
+  } else if (n.includes('菊花') || n.includes('狂菊')) {
+    art = `<circle cx="50" cy="50" r="36" fill="#7c2d12" opacity="0.3"/>
+      ${[0,30,60,90,120,150,180,210,240,270,300,330].map(a => `<ellipse cx="50" cy="22" rx="7" ry="18" fill="${a%60===0?'#f59e0b':'#fbbf24'}" stroke="#78350f" stroke-width="1.4" transform="rotate(${a} 50 50)"/>`).join('')}
+      <circle cx="50" cy="50" r="17" fill="#7f1d1d" stroke="#fde68a" stroke-width="2.2"/>
+      <ellipse cx="50" cy="50" rx="10" ry="6" fill="#fef08a"/>
+      <circle cx="50" cy="50" r="3.8" fill="#111827"/>
+      <circle cx="51.5" cy="48.5" r="1.4" fill="#ffffff"/>`;
+  } else if (n.includes('晶液') || n.includes('礦脈')) {
+    art = `<polygon points="50,10 72,34 66,80 34,80 28,34" fill="#6366f1" stroke="#e0e7ff" stroke-width="2.2"/>
+      <polygon points="50,10 66,40 50,76 34,40" fill="#a855f7" opacity="0.72"/>
+      <polygon points="22,42 32,26 36,68 20,66" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+      <polygon points="78,42 68,26 64,68 80,66" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+      <polygon points="39,44 46,47 39,50" fill="#fef08a"/><polygon points="61,44 54,47 61,50" fill="#fef08a"/>
+      <path d="M40 60 L50 64 L60 60" fill="none" stroke="#e0f2fe" stroke-width="2.2" stroke-linecap="round"/>`;
+  } else if (n.includes('楚男')) {
+    art = `<circle cx="50" cy="22" r="16" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="6 4"/>
+      <path d="M24 84 C26 58 34 52 50 52 C66 52 74 58 76 84 Z" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+      <circle cx="50" cy="36" r="16" fill="#fed7aa" stroke="#78350f" stroke-width="2"/>
+      <path d="M34 32 C36 20 64 20 66 32 L62 28 L38 28 Z" fill="#1e293b"/>
+      <path d="M41 36 L47 38 M59 36 L53 38" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M44 45 L56 45" stroke="#7c2d12" stroke-width="2" stroke-linecap="round"/>`;
+  } else if (n.includes('天屎')) {
+    art = `<path d="M12 36 Q28 24 40 46 Q24 56 12 36 Z" fill="#334155" stroke="#94a3b8" stroke-width="1.6"/>
+      <path d="M88 36 Q72 24 60 46 Q76 56 88 36 Z" fill="#334155" stroke="#94a3b8" stroke-width="1.6"/>
+      <ellipse cx="50" cy="18" rx="14" ry="4.5" fill="none" stroke="#facc15" stroke-width="2.6" transform="rotate(-10 50 18)"/>
+      <path d="M32 76 C32 58 38 48 50 48 C62 48 68 58 68 76 Z" fill="#78350f" stroke="#fde68a" stroke-width="2"/>
+      <path d="M38 52 C38 36 44 28 50 28 C56 28 62 36 62 52 Z" fill="#92400e" stroke="#fde68a" stroke-width="1.8"/>
+      <circle cx="44" cy="46" r="3" fill="#fef08a"/><circle cx="56" cy="46" r="3" fill="#fef08a"/>
+      <path d="M44 56 Q50 52 56 56" fill="none" stroke="#fde68a" stroke-width="2"/>`;
+  } else if (n.includes('KBS')) {
+    art = `<circle cx="26" cy="46" r="13" fill="#eab308" stroke="#fef9c3" stroke-width="1.8"/>
+      <text x="26" y="51" text-anchor="middle" fill="#422006" font-size="13" font-weight="900">K</text>
+      <circle cx="74" cy="46" r="13" fill="#ec4899" stroke="#fce7f3" stroke-width="1.8"/>
+      <text x="74" y="51" text-anchor="middle" fill="#500724" font-size="13" font-weight="900">S</text>
+      <circle cx="50" cy="36" r="16" fill="#ef4444" stroke="#fee2e2" stroke-width="2.2"/>
+      <text x="50" y="42" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="900">B</text>
+      <path d="M16 82 C18 64 82 64 84 82 Z" fill="#1e293b" stroke="#94a3b8" stroke-width="1.8"/>`;
+  } else if (n.includes('阿斯莫德') || n.includes('煉獄') || n.includes('地獄')) {
+    art = `<path d="M22 36 Q12 10 34 22 M78 36 Q88 10 66 22" fill="none" stroke="#f87171" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M24 84 L32 48 L50 56 L68 48 L76 84 Z" fill="#7f1d1d" stroke="#fca5a5" stroke-width="2"/>
+      <circle cx="50" cy="38" r="18" fill="#991b1b" stroke="#fde047" stroke-width="2.2"/>
+      <polygon points="36,24 44,12 50,22 56,12 64,24" fill="#fbbf24" stroke="#78350f" stroke-width="1.4"/>
+      <polygon points="39,37 47,40 39,43" fill="#fef08a"/><polygon points="61,37 53,40 61,43" fill="#fef08a"/>
+      <path d="M40 49 Q50 57 60 49" fill="#1f2937" stroke="#fde68a" stroke-width="1.6"/>`;
+  } else if (n.includes('我修院')) {
+    art = `<circle cx="50" cy="48" r="34" fill="#10b981" opacity="0.24"/>
+      <path d="M24 84 C26 60 36 54 50 54 C64 54 74 60 76 84 Z" fill="#065f46" stroke="#6ee7b7" stroke-width="2"/>
+      <circle cx="50" cy="38" r="17" fill="#fde68a" stroke="#78350f" stroke-width="2"/>
+      <rect x="33" y="32" width="15" height="9" rx="3" fill="#0f172a" stroke="#34d399" stroke-width="1.6"/>
+      <rect x="52" y="32" width="15" height="9" rx="3" fill="#0f172a" stroke="#34d399" stroke-width="1.6"/>
+      <line x1="48" y1="36" x2="52" y2="36" stroke="#34d399" stroke-width="2"/>
+      <path d="M42 47 Q50 54 58 47" fill="none" stroke="#92400e" stroke-width="2.4" stroke-linecap="round"/>`;
+  } else if (n.includes('佐々木')) {
+    art = `<path d="M18 16 L34 38 L22 44 L36 66" fill="none" stroke="#38bdf8" stroke-width="3"/>
+      <path d="M82 16 L66 38 L78 44 L64 66" fill="none" stroke="#38bdf8" stroke-width="3"/>
+      <path d="M24 84 C28 58 72 58 76 84 Z" fill="#1e3a8a" stroke="#93c5fd" stroke-width="2"/>
+      <circle cx="50" cy="38" r="18" fill="#fed7aa" stroke="#1e3a8a" stroke-width="2.2"/>
+      <path d="M36 33 L46 36 M64 33 L54 36" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="50" cy="48" rx="9" ry="6" fill="#7f1d1d" stroke="#fff" stroke-width="1.4"/>`;
+  } else if (n.includes('YJSNPI') || n.includes('野獣')) {
+    art = `<circle cx="50" cy="48" r="38" fill="none" stroke="#facc15" stroke-width="2.5" stroke-dasharray="7 5"/>
+      <path d="M20 84 C24 56 76 56 80 84 Z" fill="#78350f" stroke="#fde047" stroke-width="2.2"/>
+      <circle cx="50" cy="37" r="19" fill="#d97706" stroke="#fef08a" stroke-width="2.4"/>
+      <path d="M36 32 L46 35 M64 32 L54 35" stroke="#1c1917" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="42" cy="37" r="3" fill="#fef08a"/><circle cx="58" cy="37" r="3" fill="#fef08a"/>
+      <path d="M39 48 Q50 58 61 48" fill="#450a0a" stroke="#fef9c3" stroke-width="1.8"/>
+      <rect x="34" y="64" width="32" height="14" rx="5" fill="#fbbf24" stroke="#451a03" stroke-width="1.5"/>
+      <text x="50" y="74.5" text-anchor="middle" fill="#451a03" font-size="9.5" font-weight="900">810</text>`;
+  } else if (n.includes('GO')) {
+    art = `<path d="M22 84 C22 52 78 52 78 84 Z" fill="#9a3412" stroke="#fdba74" stroke-width="2.2"/>
+      <circle cx="50" cy="38" r="18" fill="#f59e0b" stroke="#7c2d12" stroke-width="2.2"/>
+      <rect x="32" y="25" width="36" height="7" rx="3" fill="#dc2626"/>
+      <circle cx="42" cy="38" r="3" fill="#fff"/><circle cx="58" cy="38" r="3" fill="#fff"/>
+      <text x="50" y="76" text-anchor="middle" fill="#ffedd5" font-size="14" font-weight="900">GO!</text>`;
+  } else if (n.includes('伊藤') || n.includes('終焉')) {
+    art = `<circle cx="50" cy="48" r="36" fill="none" stroke="#c084fc" stroke-width="2.2" stroke-dasharray="4 4"/>
+      <path d="M18 86 L34 46 L50 56 L66 46 L82 86 Z" fill="#312e81" stroke="#c4b5fd" stroke-width="2.2"/>
+      <circle cx="50" cy="36" r="17" fill="#e2e8f0" stroke="#6366f1" stroke-width="2"/>
+      <circle cx="43" cy="36" r="5.5" fill="rgba(192,132,252,0.45)" stroke="#fef08a" stroke-width="1.8"/>
+      <circle cx="57" cy="36" r="5.5" fill="rgba(192,132,252,0.45)" stroke="#fef08a" stroke-width="1.8"/>
+      <line x1="48.5" y1="36" x2="51.5" y2="36" stroke="#fef08a" stroke-width="1.8"/>
+      <path d="M43 46 Q50 51 57 46" fill="none" stroke="#4338ca" stroke-width="2"/>`;
+  } else {
+    art = `<circle cx="50" cy="48" r="30" fill="#475569" stroke="#cbd5e1" stroke-width="2"/>
+      <circle cx="40" cy="44" r="4" fill="#fef08a"/><circle cx="60" cy="44" r="4" fill="#fef08a"/>
+      <path d="M38 58 Q50 64 62 58" fill="none" stroke="#f8fafc" stroke-width="2.4"/>`;
+  }
+  return `<div class="monster-portrait-wrap" style="background:${bg};">
+    <svg viewBox="0 0 100 92" width="100%" height="92" aria-label="${n}">${art}</svg>
+    ${isBoss ? '<span class="boss-tag">BOSS</span>' : ''}
+  </div>`;
+}
+
+function renderAllyStatusBadges(a) {
+  const drPct = a.skillLv && a.skillLv.s2 >= 3 ? 20 : 10;
+  const maxSen = a.constellation >= 3 ? 20 : 5;
+  const penPct = Math.min(100, (a.senren || 0) * 20);
+  const parts = [];
+  if (a.cunZhi > 0) parts.push(`<span class="mini-pill purple">寸止(${a.cunZhi}T・減傷${drPct}%)</span>`);
+  if ((a.senren || 0) > 0) parts.push(`<span class="mini-pill amber">千恋*万花×${a.senren}/${maxSen}(穿防${penPct}%)</span>`);
+  if (a.atkBuff > 0) parts.push(`<span class="mini-pill red">攻提(${a.atkBuff}T)</span>`);
+  if (a.shield > 0) parts.push(`<span class="mini-pill blue">減傷(${a.shield}T)</span>`);
+  return parts.join('');
+}
+
 function renderBattleView(body) {
   if (!battle) {
     const owned = Object.keys(state.heroes);
     body.innerHTML = `
       <div class="grid-2">
         <div class="card">
-          <h3>👥 隊伍編成（最多 3 位勇者）</h3>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <h3 style="margin:0;">👥 隊伍編成（最多 3 位勇者）</h3>
+            <button class="sm" onclick="openTutorialModal('battle')">❔ 戰鬥教學</button>
+          </div>
           ${owned.length === 0 ? `<p class="muted">尚未擁有勇者，請先領取免費自選普池勇者！</p>` : `
             <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
               ${owned.map(n => { const st = getHeroTotalStats(n), inT = state.team.includes(n); return `<button class="${inT ? 'primary' : ''}" onclick="toggleTeam('${n}')">${HERO_TEMPLATES[n].avatar} ${n} (ATK ${st.atk}) ${inT ? '✓' : ''}</button>`; }).join('')}
@@ -2297,12 +3694,19 @@ function renderBattleView(body) {
 
   const stenchPct = Math.min(100, (battle.stench / 10) * 100);
   const focusedAlly = battle.focusedAllyIdx !== null ? battle.allies[battle.focusedAllyIdx] : null;
+  const modeTag = battle.mode === 'dungeon' ? `<span class="mini-pill purple">🌀 資源副本</span>`
+    : battle.mode === 'endless' ? `<span class="mini-pill red">🔥 無盡地獄・第 ${battle.floor} 層</span>`
+    : `<span class="mini-pill blue">⚔️ 主線征途</span>`;
+
   body.innerHTML = `
     <div class="battle-stage">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <div><b>${battle.stage.name}</b> — 第 ${battle.waveIdx + 1}/${battle.stage.waves.length} 波 ｜ 回合 <b>${battle.turn}/30</b></div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          ${modeTag}
+          <span><b>${battle.stage.name}</b> — 第 ${battle.waveIdx + 1}/${battle.stage.waves.length} 波 ｜ 回合 <b>${battle.turn}/30</b></span>
+        </div>
         <div style="display:flex; gap:8px;">
-          <button onclick="openBattlePauseModal()">⏸ 暫停 / 查看狀態</button>
+          <button onclick="openBattlePauseModal()">⏸ 暫停 / 狀態</button>
           <button class="primary" onclick="endPlayerTurn()">⏭ 結束我方回合</button>
         </div>
       </div>
@@ -2316,7 +3720,11 @@ function renderBattleView(body) {
       <div class="unit-row">
         ${battle.enemies.map((e, i) => `
           <div class="unit-card ${battle.targetEnemyIdx === i ? 'selected' : ''} ${e.hp <= 0 ? 'dead' : ''}" onclick="if(${e.hp > 0}){battle.targetEnemyIdx=${i}; renderMain();}">
-            <div style="display:flex; justify-content:space-between; align-items:center;"><b>${e.boss ? '👹' : '👾'} ${e.name}</b>${e.stun > 0 ? '<span class="mini-pill amber">💫暈眩</span>' : ''}</div>
+            ${getMonsterPortraitSvg(e.name, e.boss)}
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+              <b>${e.boss ? '👹' : '👾'} ${e.name}</b>
+              ${e.stun > 0 ? '<span class="mini-pill amber">💫暈眩</span>' : ''}
+            </div>
             <div class="prog-wrap" style="margin:7px 0;"><div class="prog-fill red" style="width:${Math.max(0, e.hp/e.maxHp*100)}%"></div></div>
             <div class="muted" style="font-size:0.78rem; display:flex; justify-content:space-between;"><span>HP ${Math.max(0, Math.round(e.hp))}/${e.maxHp}</span><span>行動倒數：<b>${e.actedThisTurn ? '已行動' : e.cdNow}</b></span></div>
           </div>
@@ -2330,10 +3738,7 @@ function renderBattleView(body) {
               <div class="prog-wrap" style="margin:8px 0;"><div class="prog-fill green" style="width:${Math.max(0, focusedAlly.hp/getEffectiveMaxHp(focusedAlly)*100)}%"></div></div>
               <div class="muted" style="font-size:0.8rem;">HP ${Math.max(0, Math.round(focusedAlly.hp))}/${getEffectiveMaxHp(focusedAlly)}</div>
               <div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:4px;">
-                ${focusedAlly.cunZhi > 0 ? `<span class="mini-pill purple">寸止(${focusedAlly.cunZhi}T)</span>` : ''}
-                ${focusedAlly.senren > 0 ? `<span class="mini-pill amber">千恋*万花×${focusedAlly.senren}</span>` : ''}
-                ${focusedAlly.atkBuff > 0 ? `<span class="mini-pill red">攻提(${focusedAlly.atkBuff}T)</span>` : ''}
-                ${focusedAlly.shield > 0 ? `<span class="mini-pill blue">減傷(${focusedAlly.shield}T)</span>` : ''}
+                ${renderAllyStatusBadges(focusedAlly)}
               </div>
             </div>
             <button style="margin-top:12px;" onclick="battle.focusedAllyIdx=null; renderMain();">← 返回全隊視角</button>
@@ -2361,6 +3766,7 @@ function renderBattleView(body) {
               <div style="display:flex; justify-content:space-between; align-items:center;"><b>${HERO_TEMPLATES[a.name].avatar} ${a.name}</b>${a.stenchImmune ? '<span class="mini-pill green">免疫</span>' : ''}</div>
               <div class="prog-wrap" style="margin:7px 0;"><div class="prog-fill green" style="width:${Math.max(0, a.hp/getEffectiveMaxHp(a)*100)}%"></div></div>
               <div class="muted" style="font-size:0.78rem;">HP ${Math.max(0, Math.round(a.hp))}/${getEffectiveMaxHp(a)} ｜ S1:${a.s1UsedThisTurn ? '已用' : '就緒'} ｜ S3:${a.s3Cd > 0 ? a.s3Cd+'T' : '就緒'}</div>
+              <div style="margin-top:5px; display:flex; flex-wrap:wrap; gap:4px;">${renderAllyStatusBadges(a)}</div>
             </div>
           `).join('')}
         </div>
@@ -2373,27 +3779,118 @@ function renderBattleView(body) {
 function getEffectiveMaxHp(a) { return (battle && battle.stench >= 5 && !a.stenchImmune) ? Math.round(a.maxHp * 0.5) : a.maxHp; }
 function toggleTeam(name) { const idx = state.team.indexOf(name); if (idx !== -1) state.team.splice(idx, 1); else if (state.team.length < 3) state.team.push(name); saveState(); renderMain(); }
 
+function buildBattleAllies() {
+  return state.team.map(n => {
+    const st = getHeroTotalStats(n), h = state.heroes[n];
+    return {
+      name: n, maxHp: st.hp, hp: st.hp, atk: st.atk, def: st.def, crit: st.crit, critDmg: st.critDmg,
+      stenchImmune: st.stenchImmune, weapon: st.weapon, skillLv: { ...h.skillLv }, constellation: h.constellation,
+      s1UsedThisTurn: false, s1Cd: 0, s3Cd: 0, cunZhi: 0, senren: 0, atkBuff: 0, shield: 0, cleansedThisTurn: false
+    };
+  });
+}
+
 function startBattle(stageId) {
   if (state.team.length === 0) return alert('請先選擇至少 1 位勇者！');
   const stage = STAGES.find(s => s.id === stageId);
+  if (!stage) return;
   battle = {
-    stage, waveIdx: 0, turn: 1, stench: 0,
-    allies: state.team.map(n => {
-      const st = getHeroTotalStats(n), h = state.heroes[n];
-      return {
-        name: n, maxHp: st.hp, hp: st.hp, atk: st.atk, def: st.def, crit: st.crit, critDmg: st.critDmg,
-        stenchImmune: st.stenchImmune, weapon: st.weapon, skillLv: { ...h.skillLv }, constellation: h.constellation,
-        s1UsedThisTurn: false, s1Cd: 0, s3Cd: 0, cunZhi: 0, senren: 0, atkBuff: 0, shield: 0, cleansedThisTurn: false
-      };
-    }),
+    mode: 'story', stage, waveIdx: 0, turn: 1, stench: 0,
+    allies: buildBattleAllies(),
     enemies: stage.waves[0].map(e => ({ ...e, maxHp: e.hp, cdNow: e.cd, stun: 0, actedThisTurn: false })),
-    focusedAllyIdx: null, targetEnemyIdx: 0, logs: [`⚔️ 進入 ${stage.name}！（傷害常數 1.14514 / K=1000）`]
+    focusedAllyIdx: null, targetEnemyIdx: 0, logs: [`⚔️ 進入主線關卡 ${stage.name}！`]
   };
   renderMain();
 }
 
-// EXACT 1.14514 FORMULA from 分頁12 (t.gcis8yodhhod)
-function calcExactDamage(ally, target, atkRatio, hpRatio = 0, skillDmgAdd = 0, isAoe = false) {
+function startDungeonBattle(dungeonId, level) {
+  if (!isDungeonUnlocked()) return alert('需達成 12 級草並通過主線 1-1 才可挑戰副本！');
+  if (state.team.length === 0) return alert('請先在上方編組至少 1 位出戰勇者！');
+  const d = DUNGEON_SPECS[dungeonId];
+  if (!d) return;
+  const lv = Math.max(1, Math.min(10, Number(level) || 1));
+  const scale = Math.pow(1.42, lv - 1);
+  const mobHp = Math.round(1400 * scale);
+  const mobAtk = Math.round(140 * Math.pow(1.26, lv - 1));
+  const mobDef = Math.round(90 + lv * 38);
+  const bossHp = Math.round(3200 * scale);
+  const bossAtk = Math.round(210 * Math.pow(1.28, lv - 1));
+  const bossDef = Math.round(140 + lv * 52);
+  const isCrystal = dungeonId === 'crystal';
+  const stage = {
+    id: `dungeon_${dungeonId}_${lv}`,
+    name: `${d.name}・難度 ${lv}`,
+    mult: 1 + lv * 0.45,
+    waves: [
+      [
+        { name: isCrystal ? '晶液礦坑守衛' : '狂亂的菊花', hp: mobHp, atk: mobAtk, def: mobDef, cd: 2, aoe: false },
+        { name: isCrystal ? '異變的PY獸' : '頂級楚男', hp: Math.round(mobHp * 0.95), atk: Math.round(mobAtk * 1.05), def: mobDef, cd: 2, aoe: lv >= 5 }
+      ],
+      [
+        { name: isCrystal ? '身才晶液守護者' : '千瓣狂菊魔主', hp: bossHp, atk: bossAtk, def: bossDef, cd: 2, aoe: lv >= 3, boss: true }
+      ]
+    ]
+  };
+  battle = {
+    mode: 'dungeon', dungeonId, dungeonLv: lv, stage, waveIdx: 0, turn: 1, stench: 0,
+    allies: buildBattleAllies(),
+    enemies: stage.waves[0].map(e => ({ ...e, maxHp: e.hp, cdNow: e.cd, stun: 0, actedThisTurn: false })),
+    focusedAllyIdx: null, targetEnemyIdx: 0, logs: [`🌀 踏入「${stage.name}」！通關可獲得大量 ${d.itemKey}！`]
+  };
+  renderMain();
+}
+
+function startEndlessBattle(floor = 1, accumRewards = null) {
+  if (!isEndlessUnlocked()) return alert('請先通關任意一個征途副本以開啟無盡地獄！');
+  if (state.team.length === 0) return alert('請先編組至少 1 位出戰勇者！');
+  const fl = Math.max(1, Number(floor) || 1);
+  const accum = accumRewards ? { ...accumRewards } : { floorsCleared: 0, veggies: 0, crystal: 0, flower: 0, sauce: 0, water: 0 };
+  const isBossFloor = fl % 5 === 0;
+  const hpScale = Math.pow(1.24, fl - 1);
+  const atkScale = Math.pow(1.16, fl - 1);
+  const bossNames = ['煉獄領主・阿斯莫德', '深淵暴君・YJSNPI', '狂炎戰神・GO', '終焉之父・伊藤文學'];
+  const mobNames = ['異變的PY獸', '狂亂的菊花', '頂級楚男', '墮落的天屎', 'KBS三人組'];
+  const enemies = isBossFloor ? [
+    { name: bossNames[Math.floor((fl / 5 - 1) % bossNames.length)], hp: Math.round(4200 * hpScale), atk: Math.round(240 * atkScale), def: Math.round(180 + fl * 32), cd: 2, aoe: true, boss: true },
+    { name: mobNames[fl % mobNames.length], hp: Math.round(1800 * hpScale), atk: Math.round(160 * atkScale), def: Math.round(120 + fl * 20), cd: 2, aoe: false }
+  ] : [
+    { name: mobNames[fl % mobNames.length], hp: Math.round(1650 * hpScale), atk: Math.round(150 * atkScale), def: Math.round(100 + fl * 22), cd: 2, aoe: false },
+    { name: mobNames[(fl + 2) % mobNames.length], hp: Math.round(1900 * hpScale), atk: Math.round(165 * atkScale), def: Math.round(115 + fl * 22), cd: 2, aoe: fl >= 4 }
+  ];
+  const stage = { id: `endless_${fl}`, name: `無盡地獄・第 ${fl} 層${isBossFloor ? '（首領層）' : ''}`, mult: 1 + fl * 0.35, waves: [enemies] };
+  pendingEndlessState = null;
+  battle = {
+    mode: 'endless', floor: fl, endlessAccum: accum, stage, waveIdx: 0, turn: 1, stench: 0,
+    allies: buildBattleAllies(),
+    enemies: enemies.map(e => ({ ...e, maxHp: e.hp, cdNow: e.cd, stun: 0, actedThisTurn: false })),
+    focusedAllyIdx: null, targetEnemyIdx: 0, logs: [`🔥 踏入「${stage.name}」！目前累積通關 ${accum.floorsCleared} 層。`]
+  };
+  renderMain();
+}
+
+function addBattleStench(delta) {
+  if (!battle || delta <= 0) return;
+  const prev = battle.stench;
+  battle.stench = Math.min(10, +(battle.stench + delta).toFixed(2));
+  if (battle.stench > prev) {
+    battle.allies.forEach(a => {
+      if (a.hp > 0 && a.name === '黃建國') {
+        const dur = a.skillLv.s2 >= 2 ? 3 : 2;
+        const drText = a.skillLv.s2 >= 3 ? '20%' : '10%';
+        a.cunZhi = Math.max(a.cunZhi || 0, dur);
+        if (!a.cleansedThisTurn || a.constellation >= 4) {
+          a.cleansedThisTurn = true;
+          battle.logs.push(`🛡️ 黃建國被動「寸止大法師」觸發：解除全隊 1 個負面狀態，並獲得【寸止】(${a.cunZhi}T・減傷${drText})！`);
+        } else {
+          battle.logs.push(`🛡️ 黃建國被動「寸止大法師」刷新【寸止】(${a.cunZhi}T・減傷${drText})！`);
+        }
+      }
+      a.hp = Math.min(a.hp, getEffectiveMaxHp(a));
+    });
+  }
+}
+
+function calcExactDamage(ally, target, atkRatio, hpRatio = 0, skillDmgAdd = 0, isAoe = false, opts = null) {
   const stenchMult = (battle.stench >= 5 && !ally.stenchImmune) ? 0.5 : 1.0;
   let atkBuffPct = ally.atkBuff > 0 ? 0.20 : 0;
   if (battle.allies.some(x => x.hp > 0 && x.name === '泳裝黃絲芭蔻')) atkBuffPct += 0.15;
@@ -2404,10 +3901,10 @@ function calcExactDamage(ally, target, atkRatio, hpRatio = 0, skillDmgAdd = 0, i
 
   let dmgZone = 1 + skillDmgAdd;
   let defPen = 0;
-  if (ally.name === '黃建國' && ally.senren > 0) {
+  if (ally.name === '黃建國' && (ally.senren || 0) > 0) {
     defPen += Math.min(1.0, ally.senren * 0.20);
     if (ally.constellation >= 3) dmgZone += ally.senren * 0.05;
-    if (!(ally.constellation >= 3 && Math.random() < 0.75)) ally.senren -= 1;
+    if (opts) opts.usedSenren = true;
   }
   if (ally.name === '女僕克莉絲媂娜') defPen += 0.25;
   if (ally.weapon) {
@@ -2428,21 +3925,21 @@ function calcExactDamage(ally, target, atkRatio, hpRatio = 0, skillDmgAdd = 0, i
   return { dmg: finalDmg, isCrit };
 }
 
-function triggerLoliJustice(ally) {
+function triggerLoliJustice(ally, skillCtx = null) {
   ally.atkBuff = Math.max(ally.atkBuff, 1);
   if (ally.constellation >= 2) {
     battle.enemies.forEach(e => {
       if (e.hp > 0) {
-        const res = calcExactDamage(ally, e, 1.78, 0.22, 0, true);
+        const res = calcExactDamage(ally, e, 1.78, 0.22, 0, true, skillCtx);
         if (Math.random() < 0.6) e.stun = 1;
-        battle.logs.push(`🔥 「蘿莉即是正義！」(二命全體) 對 ${e.name} 造成 ${res.dmg}${res.isCrit ? '💥' : ''}傷害！`);
+        battle.logs.push(`🔥 「蘿莉即是正義！」(二命全體) 對 ${e.name} 造成 ${res.dmg}${res.isCrit ? '💥' : ''} 傷害！`);
       }
     });
   } else {
     const alive = battle.enemies.filter(e => e.hp > 0).sort((a, b) => a.hp - b.hp);
     if (alive[0]) {
-      const res = calcExactDamage(ally, alive[0], 1.56, 0.14, 0, false);
-      battle.logs.push(`🔥 「蘿莉即是正義！」對 ${alive[0].name} 造成 ${res.dmg}${res.isCrit ? '💥' : ''}傷害！`);
+      const res = calcExactDamage(ally, alive[0], 1.56, 0.14, 0, false, skillCtx);
+      battle.logs.push(`🔥 「蘿莉即是正義！」對 ${alive[0].name} 造成 ${res.dmg}${res.isCrit ? '💥' : ''} 傷害！`);
     }
   }
 }
@@ -2453,11 +3950,12 @@ function useHeroSkill(skNum) {
   let target = battle.enemies[battle.targetEnemyIdx];
   if (!target || target.hp <= 0) { battle.targetEnemyIdx = battle.enemies.findIndex(e => e.hp > 0); target = battle.enemies[battle.targetEnemyIdx]; }
   if (!ally || ally.hp <= 0 || !target) return;
-  // 嚴格限制：所有勇者 S1 每回合僅能施放一次；S3 冷卻中不可施放
   if (skNum === 1 && ally.s1UsedThisTurn) return;
   if (skNum === 3 && ally.s3Cd > 0) return;
 
   const t = HERO_TEMPLATES[ally.name];
+  const skillCtx = { usedSenren: false };
+
   if (skNum === 1) {
     ally.s1UsedThisTurn = true;
     ally.s1Cd = 1;
@@ -2465,16 +3963,17 @@ function useHeroSkill(skNum) {
       let addDmg = (ally.skillLv.s1 >= 2 ? 0.12 : 0) + (ally.skillLv.s1 >= 4 ? 0.05 : 0) + (ally.skillLv.s1 >= 5 ? 0.10 : 0);
       if (target.stun > 0) addDmg += (ally.skillLv.s1 >= 3 ? 0.30 : 0.15);
       const hits = ally.cunZhi > 0 ? 2 : 1;
+      if (hits === 2) battle.logs.push(`✨ 【寸止】生效：黃建國 grasshopper 強化為 2 段連擊！`);
       for (let h = 0; h < hits; h++) {
         if (target.hp > 0) {
-          const r = calcExactDamage(ally, target, 0.88, 0, addDmg, false);
+          const r = calcExactDamage(ally, target, 0.88, 0, addDmg, false, skillCtx);
           battle.logs.push(`🦗 黃建國 grasshopper 對 ${target.name} 造成 ${r.dmg}${r.isCrit ? '💥' : ''} 傷害`);
         }
       }
       const thresh = ally.skillLv.s1 >= 3 ? 0.65 : 0.50;
-      if (target.hp > 0 && target.hp / target.maxHp < thresh) triggerLoliJustice(ally);
+      if (target.hp > 0 && target.hp / target.maxHp < thresh) triggerLoliJustice(ally, skillCtx);
     } else {
-      const r = calcExactDamage(ally, target, 1.0, 0, (ally.skillLv.s1 - 1) * 0.10, false);
+      const r = calcExactDamage(ally, target, 1.0, 0, (ally.skillLv.s1 - 1) * 0.10, false, skillCtx);
       battle.logs.push(`${t.avatar} ${ally.name} ${t.s1.name} 對 ${target.name} 造成 ${r.dmg}${r.isCrit ? '💥' : ''} 傷害`);
       if (ally.name === '泳裝黃絲芭蔻' && Math.random() < 0.5) { battle.stench = Math.max(0, battle.stench - 1); battle.logs.push('💧 水槍連射洗去 1 點惡臭值！'); }
       if (ally.name === '黃絲芭蔻' && Math.random() < 0.3) { battle.stench = Math.max(0, battle.stench - 0.5); }
@@ -2488,26 +3987,44 @@ function useHeroSkill(skNum) {
       const stunChance = 0.45 + (ally.skillLv.s3 >= 3 ? 0.15 : 0);
       battle.enemies.forEach(e => {
         if (e.hp > 0) {
-          const r = calcExactDamage(ally, e, 1.15, 0, addDmg, true);
+          const r = calcExactDamage(ally, e, 1.15, 0, addDmg, true, skillCtx);
           if (Math.random() < stunChance) e.stun = 1;
           battle.logs.push(`💻 資訊電神的實力證明 對 ${e.name} 造成 ${r.dmg}${r.isCrit ? '💥' : ''} 傷害`);
         }
       });
-      if (ally.cunZhi > 0) triggerLoliJustice(ally);
+      if (ally.cunZhi > 0) {
+        battle.logs.push(`✨ 【寸止】生效：追加施放「蘿莉即是正義！」`);
+        triggerLoliJustice(ally, skillCtx);
+      }
     } else if (ally.name === '黃絲芭蔻' || ally.name === '泳裝黃絲芭蔻') {
       const healPct = ally.name === '泳裝黃絲芭蔻' ? 0.3 : 0.25;
       battle.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(getEffectiveMaxHp(a), a.hp + Math.round(getEffectiveMaxHp(a) * healPct)); });
       battle.stench = Math.max(0, battle.stench - (ally.name === '泳裝黃絲芭蔻' ? 2 : 1.5));
-      if (ally.name === '泳裝黃絲芭蔻') battle.enemies.forEach(e => { if (e.hp > 0) calcExactDamage(ally, e, 1.85, 0, 0, true); });
+      if (ally.name === '泳裝黃絲芭蔻') battle.enemies.forEach(e => { if (e.hp > 0) calcExactDamage(ally, e, 1.85, 0, 0, true, skillCtx); });
       battle.logs.push(`✨ ${ally.name} 施放 ${t.s3.name}！全隊回血並淨化惡臭值！`);
     } else {
-      battle.enemies.forEach(e => { if (e.hp > 0) { const r = calcExactDamage(ally, e, 1.45, 0, 0, true); if (Math.random() < 0.4) e.stun = 1; battle.logs.push(`${t.avatar} ${ally.name} ${t.s3.name} 對 ${e.name} 造成 ${r.dmg} 傷害`); } });
+      battle.enemies.forEach(e => { if (e.hp > 0) { const r = calcExactDamage(ally, e, 1.45, 0, 0, true, skillCtx); if (Math.random() < 0.4) e.stun = 1; battle.logs.push(`${t.avatar} ${ally.name} ${t.s3.name} 對 ${e.name} 造成 ${r.dmg} 傷害`); } });
       if (ally.name === '阿強') battle.allies.forEach(a => { if (a.hp > 0) a.shield = 2; });
     }
   }
 
-  if (ally.name === '黃建國' && ally.constellation >= 4) battle.stench = Math.max(0, battle.stench - 1);
-  battle.allies.forEach(a => { if (a.hp > 0 && a.name === '黃建國' && a.constellation >= 3 && a !== ally && Math.random() < 0.5) a.senren = Math.min(20, a.senren + 1); });
+  // Consume at most 1 stack of 千恋*万花 per skill cast (instead of per hit/enemy)
+  if (ally.name === '黃建國' && skillCtx.usedSenren && ally.senren > 0) {
+    if (ally.constellation >= 3 && Math.random() < 0.75) {
+      battle.logs.push(`🌸 黃建國三命生效：保留「千恋*万花」層數（目前 ×${ally.senren}）！`);
+    } else {
+      ally.senren = Math.max(0, ally.senren - 1);
+      battle.logs.push(`🌸 消耗 1 層「千恋*万花」（剩餘 ×${ally.senren}）。`);
+    }
+  }
+
+  if (ally.name === '黃建國' && ally.constellation >= 4) battle.stench = Math.max(0, +(battle.stench - 1).toFixed(2));
+  battle.allies.forEach(a => {
+    if (a.hp > 0 && a.name === '黃建國' && a.constellation >= 3 && a !== ally && Math.random() < 0.5) {
+      a.senren = Math.min(20, (a.senren || 0) + 1);
+      battle.logs.push(`🌸 隊友出手觸發黃建國三命：疊加「千恋*万花」（×${a.senren}）！`);
+    }
+  });
 
   if (battle.enemies.every(e => e.hp <= 0)) {
     if (battle.waveIdx + 1 < battle.stage.waves.length) {
@@ -2532,29 +4049,54 @@ function performEnemyAttack(enemy) {
   const alive = battle.allies.filter(a => a.hp > 0);
   if (alive.length === 0) return;
   const targets = enemy.aoe ? alive : [alive[Math.floor(Math.random() * alive.length)]];
+  const stenchGain = targets.length * (enemy.aoe ? (1 / 3) : 1);
+  // Apply stench first so 黃建國's 寸止 activates & stacks 千恋*万花 reliably on hit!
+  addBattleStench(stenchGain);
+
+  let totalDmg = 0;
   targets.forEach(t => {
     let red = 0;
-    if (t.cunZhi > 0) red += (t.skillLv.s2 >= 2 ? 0.2 : 0.1);
+    if (t.cunZhi > 0) red += (t.skillLv.s2 >= 3 ? 0.2 : 0.1);
     if (t.shield > 0) red += 0.3;
-    if (t.weapon && t.weapon.name === '強者的硬挺盾牌') red += 0.05 + (t.weapon.breakthrough||0)*0.03;
+    if (t.weapon && t.weapon.name === '強者的硬挺盾牌') red += 0.05 + (t.weapon.breakthrough || 0) * 0.03;
     const defZone = 1000 / (1000 + t.def);
     const dmg = Math.max(1, Math.round(enemy.atk * Math.max(0.1, 1 - red) * defZone * 1.14514));
     t.hp -= dmg;
-    if (t.name === '黃建國' && t.cunZhi > 0) t.senren = Math.min(t.constellation >= 3 ? 20 : 5, t.senren + 1);
-    battle.stench = Math.min(10, +(battle.stench + (enemy.aoe ? (1/3) : 1)).toFixed(2));
-  });
-  battle.logs.push(`💥 ${enemy.name} 發動${enemy.aoe ? '全體' : '單體'}攻擊！惡臭值：${battle.stench.toFixed(1)}`);
-  battle.allies.forEach(a => {
-    if (a.hp > 0 && a.name === '黃建國' && (!a.cleansedThisTurn || a.constellation >= 4)) {
-      a.cleansedThisTurn = true; a.cunZhi = Math.max(a.cunZhi, a.skillLv.s2 >= 2 ? 3 : 2);
-      battle.logs.push(`🛡️ 黃建國觸發「寸止大法師」：獲得寸止(${a.cunZhi}T)！`);
+    totalDmg += dmg;
+    if (t.name === '黃建國' && t.cunZhi > 0) {
+      const maxStack = t.constellation >= 3 ? 20 : 5;
+      t.senren = Math.min(maxStack, (t.senren || 0) + 1);
+      battle.logs.push(`🌸 黃建國於【寸止】受擊：疊加 1 層「千恋*万花」（×${t.senren}/${maxStack}，穿防 ${Math.min(100, t.senren * 20)}%）！`);
     }
-    a.hp = Math.min(a.hp, getEffectiveMaxHp(a));
+    t.hp = Math.min(t.hp, getEffectiveMaxHp(t));
   });
+  battle.logs.push(`💥 ${enemy.name} 發動${enemy.aoe ? '全體' : '單體'}攻擊（共 ${totalDmg} 傷害）！惡臭值：${battle.stench.toFixed(1)}`);
 }
 
 function endPlayerTurn() {
+  if (!battle) return;
+  // Fix: Execute actions for all alive, unstunned enemies that haven't acted yet this turn!
+  const actingEnemies = battle.enemies.filter(e => e.hp > 0 && e.stun <= 0 && !e.actedThisTurn);
+  if (actingEnemies.length > 0) {
+    battle.logs.push(`👹 敵方回合行動（${actingEnemies.length} 隻魔物發動攻勢）！`);
+    actingEnemies.forEach(e => {
+      if (battle.allies.some(a => a.hp > 0) && battle.stench < 10) {
+        e.actedThisTurn = true;
+        performEnemyAttack(e);
+      }
+    });
+  } else if (battle.enemies.some(e => e.hp > 0 && e.stun > 0)) {
+    battle.logs.push(`💫 存活魔物處於暈眩狀態，無法行動！`);
+  }
+
+  if (battle.allies.every(a => a.hp <= 0) || battle.stench >= 10) {
+    finishBattle(false);
+    return;
+  }
+
   battle.turn += 1;
+  if (battle.turn > 30) { finishBattle(false); return; }
+
   battle.allies.forEach(a => {
     a.s1UsedThisTurn = false;
     a.s1Cd = 0;
@@ -2563,7 +4105,6 @@ function endPlayerTurn() {
     if (a.atkBuff > 0) a.atkBuff -= 1;
     if (a.shield > 0) a.shield -= 1;
     a.cleansedThisTurn = false;
-    // 羅布勒斯大學錄取憑證: 回合開始機率降冷卻
     if (a.hp > 0 && a.weapon && a.weapon.name === '羅布勒斯大學錄取憑證') {
       const bt = a.weapon.breakthrough || 0;
       const chance = [0.12, 0.15, 0.18, 0.21, 0.24, 0.24][bt];
@@ -2573,25 +4114,145 @@ function endPlayerTurn() {
         battle.logs.push(`📜 羅布勒斯大學錄取憑證觸發：${a.name} 技能冷卻 -${dec} 回合！`);
       }
     }
+    if (a.hp > 0 && a.weapon && a.weapon.name === '強者的謎之祝福') {
+      const healAmt = Math.round(getEffectiveMaxHp(a) * (0.05 + (a.weapon.breakthrough || 0) * 0.03));
+      a.hp = Math.min(getEffectiveMaxHp(a), a.hp + healAmt);
+    }
     if (a.hp > 0 && a.name === '黃絲芭蔻') battle.stench = Math.max(0, +(battle.stench - 0.5).toFixed(2));
+    if (a.hp > 0 && a.name === '克莉絲媂娜') {
+      battle.allies.forEach(al => { if (al.hp > 0) al.hp = Math.min(getEffectiveMaxHp(al), al.hp + Math.round(getEffectiveMaxHp(al) * 0.06)); });
+    }
   });
   battle.enemies.forEach(e => { if (e.stun > 0) e.stun -= 1; e.actedThisTurn = false; e.cdNow = e.cd; });
-  if (battle.turn > 30) finishBattle(false);
-  else renderMain();
+  renderMain();
+}
+
+function continueEndlessNextFloor() {
+  if (!pendingEndlessState) { closeModal(); return; }
+  const { nextFloor, accum } = pendingEndlessState;
+  pendingEndlessState = null;
+  closeModal();
+  startEndlessBattle(nextFloor, accum);
+}
+
+function settleEndlessRewards() {
+  if (!pendingEndlessState) { closeModal(); renderMain(); return; }
+  const { accum } = pendingEndlessState;
+  pendingEndlessState = null;
+  if (accum.veggies > 0) { state.veggies += accum.veggies; state.stats.veggiesEarned = (state.stats.veggiesEarned || 0) + accum.veggies; }
+  if (accum.crystal > 0) state.items['身才晶液'] = (state.items['身才晶液'] || 0) + accum.crystal;
+  if (accum.flower > 0) state.items['盛放的菊花'] = (state.items['盛放的菊花'] || 0) + accum.flower;
+  if (accum.sauce > 0) state.items['精緻醬料'] = (state.items['精緻醬料'] || 0) + accum.sauce;
+  if (accum.water > 0) state.items['聖水'] = (state.items['聖水'] || 0) + accum.water;
+  saveState(); renderHUD(); renderNav();
+  showModal('💰 無盡地獄獎勵已結算', `
+    <p style="margin-top:0;">本次共征服 <b>${accum.floorsCleared}</b> 層無盡地獄，已將所有累積戰利品收入倉庫！</p>
+    <div class="card-box">
+      <div>🥕 蔬菜棒 ×${accum.veggies.toLocaleString()}</div>
+      <div>💎 身才晶液 ×${accum.crystal}</div>
+      <div>🌼 盛放的菊花 ×${accum.flower}</div>
+      ${accum.sauce > 0 ? `<div>🥫 精緻醬料 ×${accum.sauce}</div>` : ''}
+      ${accum.water > 0 ? `<div>💧 聖水 ×${accum.water}</div>` : ''}
+    </div>
+    <button class="primary" style="width:100%; margin-top:14px;" onclick="closeModal(); renderMain();">確認收下</button>
+  `);
 }
 
 function finishBattle(win) {
+  const b = battle;
+  if (!b) return;
+  const dropMult = 1 + state.bank.node3DropLv * 0.1;
+
+  if (b.mode === 'dungeon') {
+    const d = DUNGEON_SPECS[b.dungeonId];
+    const lv = b.dungeonLv;
+    battle = null;
+    if (win) {
+      const wasEndlessOpen = isEndlessUnlocked();
+      const idx = lv - 1;
+      const baseDrop = d.drops[idx];
+      const v = d.variance[idx];
+      const delta = Math.floor(Math.random() * (v * 2 + 1)) - v;
+      const qty = Math.max(1, baseDrop + delta);
+      const veg = Math.round((800 + lv * 350) * dropMult);
+      state.items[d.itemKey] = (state.items[d.itemKey] || 0) + qty;
+      state.veggies += veg; state.stats.veggiesEarned = (state.stats.veggiesEarned || 0) + veg;
+      if (!Array.isArray(state.clearedDungeons)) state.clearedDungeons = [];
+      const clearKey = `${b.dungeonId}_${lv}`;
+      if (!state.clearedDungeons.includes(clearKey)) state.clearedDungeons.push(clearKey);
+      saveState(); renderHUD(); renderNav(); renderMain();
+      showModal('🎉 副本通關！', `
+        <p style="margin-top:0;">成功突破 <b>${b.stage.name}</b>！</p>
+        ${!wasEndlessOpen && isEndlessUnlocked() ? `<div class="card-box" style="background:linear-gradient(135deg,#fef2f2,#fee2e2); border-color:#f87171; color:#991b1b; font-weight:800; margin-bottom:10px;">🔥 恭喜首度通關副本！已解鎖終極玩法「無盡地獄」！</div>` : ''}
+        <div class="card-box">
+          <div style="font-weight:900; font-size:1.05rem; color:var(--indigo-text);">${d.icon} ${d.itemKey} ×${qty} <span class="muted" style="font-size:0.78rem;">（基礎 ${baseDrop}，隨機 ${delta >= 0 ? '+' + delta : delta}）</span></div>
+          <div style="margin-top:4px;">🥕 蔬菜棒 ×${veg.toLocaleString()}</div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:14px;">
+          <button class="amber" style="flex:1;" onclick="closeModal(); startDungeonBattle('${b.dungeonId}', ${lv});">🔄 再次挑戰難度 ${lv}</button>
+          <button class="primary" style="flex:1;" onclick="closeModal()">確定</button>
+        </div>
+      `);
+    } else {
+      renderMain();
+      alert('💀 副本挑戰失敗！（全滅 / 超過30回合 / 惡臭值達10）');
+    }
+    return;
+  }
+
+  if (b.mode === 'endless') {
+    const fl = b.floor;
+    const accum = b.endlessAccum || { floorsCleared: 0, veggies: 0, crystal: 0, flower: 0, sauce: 0, water: 0 };
+    battle = null;
+    if (win) {
+      const isBoss = fl % 5 === 0;
+      const gVeg = Math.round((1200 + fl * 450) * (isBoss ? 1.8 : 1) * dropMult);
+      const gCry = Math.round((12 + fl * 6) * (isBoss ? 1.8 : 1));
+      const gFlo = Math.round((4 + Math.floor(fl * 1.4)) * (isBoss ? 1.6 : 1));
+      const gSauce = Math.round(3 + fl * 0.6);
+      const gWater = isBoss ? Math.max(1, Math.floor(fl / 5)) : 0;
+      accum.floorsCleared += 1;
+      accum.veggies += gVeg; accum.crystal += gCry; accum.flower += gFlo; accum.sauce += gSauce; accum.water += gWater;
+      state.endlessBestFloor = Math.max(state.endlessBestFloor || 0, fl);
+      pendingEndlessState = { nextFloor: fl + 1, accum };
+      saveState(); renderHUD(); renderNav(); renderMain();
+      showModal(`🔥 無盡地獄 — 第 ${fl} 層通關！`, `
+        <div class="card-box" style="margin-bottom:10px;">
+          <div style="font-weight:800; margin-bottom:4px;">本層斬獲（第 ${fl} 層）</div>
+          <div style="font-size:0.84rem;">🥕 +${gVeg.toLocaleString()} ｜ 💎 +${gCry} ｜ 🌼 +${gFlo} ｜ 🥫 +${gSauce}${gWater > 0 ? ` ｜ 💧 +${gWater}` : ''}</div>
+        </div>
+        <div class="card-box" style="background:#fffbeb; border-color:#f59e0b; margin-bottom:14px;">
+          <div style="font-weight:800; color:#92400e; margin-bottom:4px;">目前累積獎勵（共 ${accum.floorsCleared} 層）</div>
+          <div style="font-size:0.84rem; color:#78350f;">🥕 ${accum.veggies.toLocaleString()} ｜ 💎 ${accum.crystal} ｜ 🌼 ${accum.flower} ｜ 🥫 ${accum.sauce}${accum.water > 0 ? ` ｜ 💧 ${accum.water}` : ''}</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="danger" style="flex:1;" onclick="continueEndlessNextFloor()">🔥 繼續挑戰第 ${fl + 1} 層</button>
+          <button class="primary" style="flex:1;" onclick="settleEndlessRewards()">💰 結算並領取獎勵</button>
+        </div>
+      `);
+    } else {
+      renderMain();
+      if (accum.floorsCleared > 0) {
+        pendingEndlessState = { nextFloor: fl, accum };
+        settleEndlessRewards();
+      } else {
+        alert(`💀 於無盡地獄第 ${fl} 層落敗！（全滅 / 超過30回合 / 惡臭值達10）`);
+      }
+    }
+    return;
+  }
+
+  // Story mainline battle
   if (win) {
-    if (!state.clearedStages.includes(battle.stage.id)) state.clearedStages.push(battle.stage.id);
-    const dropMult = 1 + state.bank.node3DropLv * 0.1;
-    // Check 強者的引力氣場 drop rate boost!
+    const wasDungeonOpen = isDungeonUnlocked();
+    if (!state.clearedStages.includes(b.stage.id)) state.clearedStages.push(b.stage.id);
     let gravityBonus = 0;
-    battle.allies.forEach(a => {
+    b.allies.forEach(a => {
       if (a.weapon && a.weapon.name === '強者的引力氣場') {
         gravityBonus = Math.max(gravityBonus, [0.1, 0.2, 0.3, 0.4, 0.5, 0.5][a.weapon.breakthrough || 0]);
       }
     });
-    const v = Math.round((1000 + Math.floor(Math.random() * 899) + 101) * battle.stage.mult * dropMult);
+    const v = Math.round((1000 + Math.floor(Math.random() * 899) + 101) * b.stage.mult * dropMult);
     state.veggies += v; state.stats.veggiesEarned = (state.stats.veggiesEarned||0) + v;
     const poolDrops = [
       ['精緻醬料', 1.0, Math.round((5 + (Math.random() < 0.2 ? 1 : 0)) * dropMult)],
@@ -2602,22 +4263,143 @@ function finishBattle(win) {
       ['聖水', Math.min(1, 0.7 + gravityBonus), Math.round(1 * dropMult)]
     ].filter(d => Math.random() < d[1]).slice(0, 4);
     poolDrops.forEach(([k, , q]) => { state.items[k] += q; });
-    saveState(); renderHUD(); renderNav();
-    showModal('🎉 戰鬥勝利！', `<p>成功通關 <b>${battle.stage.name}</b>！</p><div class="card-box"><div>🥕 蔬菜棒 ×${v.toLocaleString()}</div>${poolDrops.map(([k, , q]) => `<div>📦 ${k} ×${q}</div>`).join('')}</div><button class="primary" style="width:100%; margin-top:14px;" onclick="closeModal()">確定</button>`);
-  } else alert('💀 戰鬥失敗！（全滅 / 超過30回合 / 惡臭值達10）');
-  battle = null; renderMain();
+    battle = null;
+    saveState(); renderHUD(); renderNav(); renderMain();
+    showModal('🎉 戰鬥勝利！', `
+      <p>成功通關 <b>${b.stage.name}</b>！</p>
+      ${!wasDungeonOpen && isDungeonUnlocked() ? `<div class="card-box" style="background:#f5f3ff; border-color:#a855f7; color:#5b21b6; font-weight:800; margin-bottom:10px;">🌀 已解鎖「征途副本（身才晶液副本＆菊花副本）」！</div>` : ''}
+      <div class="card-box"><div>🥕 蔬菜棒 ×${v.toLocaleString()}</div>${poolDrops.map(([k, , q]) => `<div>📦 ${k} ×${q}</div>`).join('')}</div>
+      <button class="primary" style="width:100%; margin-top:14px;" onclick="closeModal()">確定</button>
+    `);
+  } else {
+    battle = null; renderMain();
+    alert('💀 戰鬥失敗！（全滅 / 超過30回合 / 惡臭值達10）');
+  }
 }
 
 function openBattlePauseModal() {
+  if (!battle) return;
+  const retryAct = battle.mode === 'dungeon'
+    ? `const did='${battle.dungeonId}', dlv=${battle.dungeonLv}; closeModal(); startDungeonBattle(did, dlv);`
+    : battle.mode === 'endless'
+    ? `const fl=${battle.floor}; closeModal(); startEndlessBattle(fl, battle ? battle.endlessAccum : null);`
+    : `const id='${battle.stage.id}'; closeModal(); startBattle(id);`;
   showModal('⏸ 戰鬥暫停 — 狀態檢視', `
-    <div style="margin-bottom:12px;"><b>回合：</b>${battle.turn}/30 ｜ <b>惡臭值：</b>${battle.stench.toFixed(1)}/10</div>
-    <div class="card-box" style="margin-bottom:12px;"><b>我方狀態</b>${battle.allies.map(a => `<div class="muted" style="font-size:0.8rem;">• ${a.name}：HP ${Math.max(0,Math.round(a.hp))}/${getEffectiveMaxHp(a)} ${a.stenchImmune?'[惡臭免疫]':''} ${a.cunZhi>0?`[寸止 ${a.cunZhi}T]`:''} ${a.senren>0?`[千恋*万花×${a.senren}]`:''}</div>`).join('')}</div>
-    <div class="card-box" style="margin-bottom:14px;"><b>敵方狀態</b>${battle.enemies.map(e => `<div class="muted" style="font-size:0.8rem;">• ${e.name}：HP ${Math.max(0,Math.round(e.hp))}/${e.maxHp} ${e.stun>0?`[暈眩 ${e.stun}T]`:''}</div>`).join('')}</div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;"><button class="primary" onclick="closeModal()">繼續戰鬥</button><button onclick="const id=battle.stage.id; closeModal(); startBattle(id);">🔄 重新戰鬥</button><button class="danger" onclick="battle=null; closeModal(); renderMain();">退出戰鬥</button></div>
+    <div style="margin-bottom:12px;"><b>關卡：</b>${battle.stage.name} ｜ <b>回合：</b>${battle.turn}/30 ｜ <b>惡臭值：</b>${battle.stench.toFixed(1)}/10</div>
+    <div class="card-box" style="margin-bottom:12px;"><b>我方狀態</b>${battle.allies.map(a => `<div class="muted" style="font-size:0.8rem; margin-top:3px;">• ${a.name}：HP ${Math.max(0,Math.round(a.hp))}/${getEffectiveMaxHp(a)} ${a.stenchImmune?'[惡臭免疫]':''} ${a.cunZhi>0?`[寸止 ${a.cunZhi}T]`:''} ${a.senren>0?`[千恋*万花×${a.senren}]`:''}</div>`).join('')}</div>
+    <div class="card-box" style="margin-bottom:14px;"><b>敵方狀態</b>${battle.enemies.map(e => `<div class="muted" style="font-size:0.8rem; margin-top:3px;">• ${e.name}：HP ${Math.max(0,Math.round(e.hp))}/${e.maxHp} ${e.stun>0?`[暈眩 ${e.stun}T]`:''}</div>`).join('')}</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;"><button class="primary" onclick="closeModal()">繼續戰鬥</button><button onclick="${retryAct}">🔄 重新戰鬥</button><button class="danger" onclick="battle=null; closeModal(); renderMain();">退出戰鬥</button></div>
   `);
 }
 
 // ==================== 淺草寺 & 王道銀行 ====================
+function buildTempleBackdropSvg(cal) {
+  const th = getTimeOfDayTheme(cal.hour);
+  const isNight = th.key === 'night';
+  const isDusk = th.key === 'dusk';
+  const lanternGlow = isNight ? '#fde047' : isDusk ? '#fb923c' : '#fef08a';
+  return `
+    <svg viewBox="0 0 960 280" preserveAspectRatio="xMidYMid slice" aria-label="淺草寺鳥居與本堂風景">
+      <defs>
+        <linearGradient id="tmSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${th.skyTop}"/>
+          <stop offset="58%" stop-color="${th.skyMid}"/>
+          <stop offset="100%" stop-color="${th.skyBot}"/>
+        </linearGradient>
+        <radialGradient id="tmLanternGlow" cx="50%" cy="50%" r="55%">
+          <stop offset="0%" stop-color="${lanternGlow}" stop-opacity="0.72"/>
+          <stop offset="100%" stop-color="${lanternGlow}" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="960" height="280" fill="url(#tmSky)"/>
+      ${isNight ? '<circle cx="810" cy="56" r="24" fill="#fef9c3"/><circle cx="140" cy="40" r="2" fill="#fff"/><circle cx="290" cy="28" r="2.2" fill="#fff"/><circle cx="620" cy="34" r="1.8" fill="#fff"/><circle cx="720" cy="26" r="2" fill="#fff"/>' : '<circle cx="790" cy="64" r="30" fill="#fde68a" opacity="0.88"/>'}
+      <!-- Distant mountains & temple courtyard trees -->
+      <path d="M0 210 Q180 140 360 195 T760 178 T960 198 L960 280 L0 280 Z" fill="${th.hillBack}" opacity="0.78"/>
+      <ellipse cx="110" cy="186" rx="95" ry="52" fill="${isNight ? '#14532d' : '#166534'}" opacity="0.9"/>
+      <ellipse cx="860" cy="184" rx="105" ry="56" fill="${isNight ? '#14532d' : '#15803d'}" opacity="0.9"/>
+      <!-- Five-story pagoda silhouette (Gojunoto) on right -->
+      <g transform="translate(740,52)" opacity="0.92">
+        <rect x="46" y="16" width="8" height="170" fill="#7f1d1d"/>
+        <polygon points="10,56 50,36 90,56" fill="#450a0a"/>
+        <polygon points="14,88 50,68 86,88" fill="#450a0a"/>
+        <polygon points="18,120 50,100 82,120" fill="#450a0a"/>
+        <polygon points="22,152 50,132 78,152" fill="#450a0a"/>
+        <rect x="26" y="56" width="48" height="22" fill="#b91c1c"/>
+        <rect x="28" y="88" width="44" height="22" fill="#b91c1c"/>
+        <rect x="30" y="120" width="40" height="22" fill="#b91c1c"/>
+        <rect x="32" y="152" width="36" height="32" fill="#991b1b"/>
+        <line x1="50" y1="0" x2="50" y2="36" stroke="#fbbf24" stroke-width="3.5"/>
+      </g>
+      <!-- Asakusa Main Temple Hall (Sensoji Hondo) -->
+      <g transform="translate(330,78)">
+        <path d="M-20 74 Q150 2 320 74 L298 92 L2 92 Z" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+        <path d="M18 68 Q150 18 282 68" fill="none" stroke="#f59e0b" stroke-width="3"/>
+        <rect x="26" y="92" width="248" height="110" fill="#991b1b" stroke="#7f1d1d" stroke-width="2"/>
+        <rect x="52" y="92" width="14" height="110" fill="#dc2626"/>
+        <rect x="112" y="92" width="14" height="110" fill="#dc2626"/>
+        <rect x="174" y="92" width="14" height="110" fill="#dc2626"/>
+        <rect x="234" y="92" width="14" height="110" fill="#dc2626"/>
+        <!-- Giant Asakusa Red Lantern -->
+        <circle cx="150" cy="132" r="46" fill="url(#tmLanternGlow)"/>
+        <ellipse cx="150" cy="130" rx="22" ry="30" fill="#dc2626" stroke="#1e293b" stroke-width="2.5"/>
+        <rect x="136" y="99" width="28" height="7" rx="2" fill="#111827"/>
+        <rect x="136" y="156" width="28" height="7" rx="2" fill="#111827"/>
+        <text x="150" y="128" text-anchor="middle" fill="#fef08a" font-size="12" font-weight="900">淺</text>
+        <text x="150" y="144" text-anchor="middle" fill="#fef08a" font-size="12" font-weight="900">草</text>
+      </g>
+      <!-- Foreground Grand Vermilion Torii Gate -->
+      <g transform="translate(80,30)">
+        <path d="M0 32 Q120 14 240 32 L232 48 Q120 34 8 48 Z" fill="#dc2626" stroke="#450a0a" stroke-width="2.5"/>
+        <path d="M4 30 Q120 12 236 30" fill="none" stroke="#111827" stroke-width="6"/>
+        <rect x="24" y="64" width="192" height="14" rx="2" fill="#b91c1c" stroke="#450a0a" stroke-width="1.8"/>
+        <rect x="44" y="42" width="18" height="210" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+        <rect x="178" y="42" width="18" height="210" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+        <rect x="102" y="40" width="36" height="36" rx="4" fill="#111827" stroke="#fbbf24" stroke-width="2"/>
+        <text x="120" y="63" text-anchor="middle" fill="#fde047" font-size="13" font-weight="900">淺草</text>
+      </g>
+      <!-- Stone Path & Incense Smoke -->
+      <rect x="0" y="238" width="960" height="42" fill="#334155" opacity="0.88"/>
+      <ellipse cx="480" cy="242" rx="42" ry="11" fill="#475569" stroke="#cbd5e1" stroke-width="2"/>
+      <path d="M470 236 Q462 214 476 196 M484 236 Q494 212 480 190" fill="none" stroke="#f8fafc" stroke-width="2.5" opacity="0.55" stroke-linecap="round"/>
+    </svg>
+  `;
+}
+
+let worshipAnimTimer = null;
+function playTempleWorshipAnim(grass) {
+  const root = document.getElementById('worshipOverlayRoot');
+  if (!root) return;
+  if (worshipAnimTimer) clearTimeout(worshipAnimTimer);
+  playTempleBellSound();
+  const leaves = Array.from({ length: 14 }, (_, i) => {
+    const left = 12 + Math.round((i * 77) % 78);
+    const delay = (i * 0.08).toFixed(2);
+    const emoji = grass.id === 'crazy' ? '🔥' : grass.id === 'straight' ? '🥕' : '🌿';
+    return `<span class="worship-leaf" style="left:${left}%; bottom:18%; animation-delay:${delay}s;">${emoji}</span>`;
+  }).join('');
+  root.innerHTML = `
+    <div class="temple-worship-overlay" onclick="closeTempleWorshipAnim()">
+      <div class="worship-beam"></div>
+      ${leaves}
+      <div style="position:relative; z-index:4; max-width:460px;">
+        <div style="font-size:4rem; filter:drop-shadow(0 0 24px rgba(251,191,36,0.9));">⛩️</div>
+        <div style="font-size:0.84rem; letter-spacing:0.22em; color:#fde68a; font-weight:800; margin-top:6px;">ASAKUSA TEMPLE BLESSING</div>
+        <h2 style="margin:8px 0 6px; color:#ffffff; font-size:1.75rem;">✨ 草祀神明・${grass.name} 降臨！</h2>
+        <div style="background:rgba(255,255,255,0.12); border:1px solid rgba(253,224,71,0.55); border-radius:14px; padding:12px 18px; margin-top:10px; font-size:0.92rem; color:#fef9c3; font-weight:700;">
+          ${grass.desc}
+        </div>
+        <div style="margin-top:14px; font-size:0.78rem; color:#cbd5e1;">點擊畫面任意處繼續</div>
+      </div>
+    </div>
+  `;
+  worshipAnimTimer = setTimeout(closeTempleWorshipAnim, 2400);
+}
+function closeTempleWorshipAnim() {
+  if (worshipAnimTimer) { clearTimeout(worshipAnimTimer); worshipAnimTimer = null; }
+  const root = document.getElementById('worshipOverlayRoot');
+  if (root) root.innerHTML = '';
+}
+
 function renderTemple(root) {
   const now = Date.now(), cal = getCalendarInfo(state.gameMins);
   const grasses = [
@@ -2625,54 +4407,151 @@ function renderTemple(root) {
     { id: 'straight', name: '衣直草', price: 5000, desc: '蔬菜棒收益×1.2，持續3分鐘（冷卻5分鐘）。', dur: 180, cd: 300 },
     { id: 'green', name: '青青草', price: 80000, desc: '下次超市購物67折（冷卻3分鐘，與週四半價擇優）。', dur: 0, cd: 180 }
   ];
+  const subs = [
+    { id: 'worship', icon: '🌿', label: '草祀神明', desc: '供奉風狂草、衣直草、青青草，觸發神明祝福與草祀演出' },
+    { id: 'pray', icon: '🙏', label: '祈禱聖壇', desc: state.freePrayUsed ? '已完成免費自選普池祈禱' : '每個帳號限一次，免費自選 1 位普池勇者！' }
+  ];
+  const backdropHtml = `
+    <div class="temple-scene-wrap">
+      <div class="temple-scene-bg">${buildTempleBackdropSvg(cal)}</div>
+      <div class="temple-scene-content">
+        <div>
+          <span class="mini-pill amber" style="background:rgba(251,191,36,0.22); color:#fef08a; border-color:#fbbf24;">⛩️ 淺草寺本堂・朱紅鳥居</span>
+          <h2 style="margin:6px 0 2px; color:#ffffff; font-size:1.45rem;">淺草寺參拜境內</h2>
+          <div style="font-size:0.84rem; color:#e2e8f0;">營業時間 09:00～00:59 ｜ 鐘聲響起之際，向神明獻上草祀供品。</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-glass" onclick="openTutorialModal('temple')">❔ 淺草寺教學</button>
+          <button class="btn-glass" onclick="playTempleWorshipAnim({ id:'crazy', name:'參拜鐘鳴示範', desc:'淺草寺鐘聲迴盪下北澤境內，祝您草飼順遂！' })">🔔 敲響祈福鐘</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  if (!state.templeSubtab || state.templeSubtab === 'hub') {
+    root.innerHTML = `
+      ${cal.templeClosed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（01:00~08:59 淺草寺不營運）</span><button class="primary sm" onclick="fastForwardToNextOpen()">⏩ 等到 09:00 開門</button></div>` : ''}
+      ${backdropHtml}
+      <div class="card">
+        <h2 style="margin:0;">⛩️ 淺草寺 — 選擇支系統</h2>
+        <div class="muted" style="margin-top:4px;">請選擇參拜項目：</div>
+        <div class="subhub-grid">
+          ${subs.map(s => `
+            <button class="subhub-card" onclick="enterSubSystem('temple','${s.id}','${s.label}','${s.icon}')">
+              <div>
+                <div class="subhub-icon">${s.icon}</div>
+                <div style="font-weight:900; font-size:1.02rem; margin-top:8px;">${s.label}</div>
+                <div class="muted" style="font-size:0.8rem; margin-top:4px;">${s.desc}</div>
+              </div>
+              <span class="mini-pill blue">點擊進入 →</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
   root.innerHTML = `
     ${cal.templeClosed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（01:00~08:59 淺草寺不營運）</span><button class="primary sm" onclick="fastForwardToNextOpen()">⏩ 等到 09:00 開門</button></div>` : ''}
-    <div class="grid-2">
+    ${backdropHtml}
+    <div class="subtabs">
+      <button class="pill" onclick="state.templeSubtab='hub'; renderMain();">⬅️ 全部支系統</button>
+      ${subs.map(s => `<button class="pill ${state.templeSubtab === s.id ? 'active' : ''}" onclick="enterSubSystem('temple','${s.id}','${s.label}','${s.icon}')">${s.icon} ${s.label}</button>`).join('')}
+    </div>
+    ${state.templeSubtab === 'worship' ? `
       <div class="card">
-        <h2>⛩️ 淺草寺 — 草祀神明</h2>
+        <h2>🌿 淺草寺 — 草祀神明</h2>
         <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
           ${grasses.map(g => {
             const cdLeft = Math.max(0, Math.ceil(((state.cooldowns['temple_' + g.id] || 0) - now) / 1000));
             return `<div class="card-box" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
               <div><h3>${g.name} <span style="color:var(--amber-text);">🥕 ${g.price.toLocaleString()}</span></h3><div class="muted">${g.desc}</div></div>
-              <button class="primary" ${cal.templeClosed || state.veggies < g.price || cdLeft > 0 ? 'disabled' : ''} onclick="buyTempleGrass('${g.id}', ${g.price}, ${g.dur}, ${g.cd})">${cal.templeClosed ? '休息中' : cdLeft > 0 ? `${cdLeft}s` : '草祀'}</button>
+              <button class="primary" ${cal.templeClosed || state.veggies < g.price || cdLeft > 0 ? 'disabled' : ''} onclick="buyTempleGrass('${g.id}', ${g.price}, ${g.dur}, ${g.cd})">${cal.templeClosed ? '休息中' : cdLeft > 0 ? `${cdLeft}s` : '🔥 草祀'}</button>
             </div>`;
           }).join('')}
         </div>
       </div>
+    ` : `
       <div class="card">
-        <h2>🙏 祈禱功能</h2>
-        <p class="muted">每個帳號僅限一次，免費自選獲得一位普池角色！</p>
+        <h2>🙏 祈禱聖壇</h2>
+        <p class="muted">每個帳號僅限一次，於淺草寺本堂前祈禱可免費自選獲得一位普池勇者！</p>
         ${state.freePrayUsed ? `<span class="mini-pill green">✅ 您已完成祈禱</span>` : `<button class="amber" onclick="openFreePrayModal()">開啟自選普池祈禱</button>`}
       </div>
-    </div>
+    `}
   `;
 }
 function buyTempleGrass(id, price, dur, cd) {
   if (getCalendarInfo(state.gameMins).templeClosed || state.veggies < price) return;
+  const metaMap = {
+    crazy: { id: 'crazy', name: '風狂草', desc: '雷普PY獸效率 ×2，持續 5 分鐘！' },
+    straight: { id: 'straight', name: '衣直草', desc: '蔬菜棒收益 ×1.2，持續 3 分鐘！' },
+    green: { id: 'green', name: '青青草', desc: '下次超市購物享 67 折優惠！' }
+  };
   spendVeggies(price); state.cooldowns['temple_' + id] = Date.now() + cd * 1000;
   if (id === 'crazy') { state.buffs.crazyGrassUntil = Date.now() + dur * 1000; state.stats.prayCrazy = (state.stats.prayCrazy||0) + 1; }
   if (id === 'straight') { state.buffs.straightGrassUntil = Date.now() + dur * 1000; state.stats.prayStraight = (state.stats.prayStraight||0) + 1; }
   if (id === 'green') { state.buffs.greenGrassActive = true; state.stats.prayGreen = (state.stats.prayGreen||0) + 1; }
   saveState(); renderHUD(); renderNav(); renderMain();
+  playTempleWorshipAnim(metaMap[id] || { id, name: '神明祝福', desc: '草祀儀式已完成！' });
 }
 
 function renderBank(root) {
   const b = state.bank, cal = getCalendarInfo(state.gameMins);
   const hungerPrice = Math.ceil(10000 + 11451.4 * (b.hungerLv + 1));
   const closed = cal.marketBankClosed;
-  root.innerHTML = `
-    ${closed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（16:00~24:00 王道銀行不營運）</span><button class="primary sm" onclick="fastForwardToNextOpen()">⏩ 等到明日 09:00 營業</button></div>` : ''}
+  const fixedCode = state.recoveryCodeUnlocked && isValidFixedCode(state.fixedRecoveryCode) ? state.fixedRecoveryCode : '尚未生成';
+  const subs = [
+    { id: 'nodes', icon: '🏛️', label: '技能節點與匯兌', desc: '身才晶液兌換、飢餓減緩、OP 系統 5 大進階節點' },
+    { id: 'warehouse', icon: '📦', label: '倉庫與合成系統', desc: '食用冷藏咖哩/昏睡紅茶、合成解放種子/聖水/終末兵器' }
+  ];
+  const vaultBanner = `
     <div class="card-banner" style="background:linear-gradient(135deg,#eff6ff,#dbeafe); border-color:#93c5fd;">
       <div>
-        <div style="font-weight:800; color:#1e3a8a; font-size:0.96rem;">🔑 王道銀行專屬存檔保管 — 超短找回碼已啟用</div>
-        <div style="font-size:0.82rem; color:#1e40af;">您的進度已綁定至王道銀行金庫，可隨時查看並複製最新找回碼以跨裝置還原。</div>
+        <div style="font-weight:800; color:#1e3a8a; font-size:0.96rem;">🔑 王道銀行專屬固定找回碼：<span style="font-family:monospace; background:#fff; padding:2px 8px; border-radius:6px; border:1px solid #93c5fd; letter-spacing:0.08em;">${fixedCode}</span></div>
+        <div style="font-size:0.82rem; color:#1e40af; margin-top:3px;">固定格式為 2 碼大寫英文 + 8 碼數字，每次存檔將自動同步至金庫並顯示於大廳個人資料卡。</div>
       </div>
-      <button class="primary sm" onclick="openRecoveryCodePopup(false)">📋 查看 / 複製找回碼</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="sm" onclick="openTutorialModal('bank')">❔ 銀行教學</button>
+        <button class="primary sm" onclick="openRecoveryCodePopup(false)">📋 查看 / 複製找回碼</button>
+      </div>
     </div>
-    <div class="grid-2">
+  `;
+
+  if (!state.bankSubtab || state.bankSubtab === 'hub') {
+    root.innerHTML = `
+      ${closed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（16:00~24:00 王道銀行不營運）</span><button class="primary sm" onclick="fastForwardToNextOpen()">⏩ 等到明日 09:00 營業</button></div>` : ''}
+      ${vaultBanner}
       <div class="card">
-        <h2>🏦 王道銀行 — 技能節點與匯兌</h2>
+        <h2 style="margin:0;">🏦 王道銀行 — 選擇支系統</h2>
+        <div class="muted" style="margin-top:4px;">王道銀行提供 2 大支系統服務，請選擇要前往的櫃檯：</div>
+        <div class="subhub-grid">
+          ${subs.map(s => `
+            <button class="subhub-card" onclick="enterSubSystem('bank','${s.id}','${s.label}','${s.icon}')">
+              <div>
+                <div class="subhub-icon">${s.icon}</div>
+                <div style="font-weight:900; font-size:1.02rem; margin-top:8px;">${s.label}</div>
+                <div class="muted" style="font-size:0.8rem; margin-top:4px;">${s.desc}</div>
+              </div>
+              <span class="mini-pill blue">點擊進入 →</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  root.innerHTML = `
+    ${closed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（16:00~24:00 王道銀行不營運）</span><button class="primary sm" onclick="fastForwardToNextOpen()">⏩ 等到明日 09:00 營業</button></div>` : ''}
+    ${vaultBanner}
+    <div class="subtabs">
+      <button class="pill" onclick="state.bankSubtab='hub'; renderMain();">⬅️ 全部支系統</button>
+      ${subs.map(s => `<button class="pill ${state.bankSubtab === s.id ? 'active' : ''}" onclick="enterSubSystem('bank','${s.id}','${s.label}','${s.icon}')">${s.icon} ${s.label}</button>`).join('')}
+    </div>
+    ${state.bankSubtab === 'nodes' ? `
+      <div class="card">
+        <h2>🏛️ 王道銀行 — 技能節點與匯兌</h2>
         <div class="card-box" style="margin:10px 0; display:flex; justify-content:space-between; align-items:center; gap:8px;">
           <div><b>💎 身才晶液兌換</b><div class="muted" style="font-size:0.78rem;">1 顆身才晶液可兌換 10,000 蔬菜棒</div></div>
           <button class="purple sm" ${closed || state.items['身才晶液'] < 1 ? 'disabled' : ''} onclick="exchangeCrystalToVeggies()">兌換 1 顆 (+1萬🥕)</button>
@@ -2710,7 +4589,7 @@ function renderBank(root) {
           </div>
         </div>
       </div>
-
+    ` : `
       <div class="card">
         <h2>📦 倉庫與合成系統</h2>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin:12px 0;">
@@ -2725,7 +4604,7 @@ function renderBank(root) {
           ${b.node4 ? `<button class="danger" ${closed || state.veggies < 2000 || state.items['究極の稀色彩菊'] < 1 || state.items['精緻稠漿'] < 20 || state.items['迎賓飲料（昏睡紅茶）'] < 1 || state.items['牛奶布丁'] < 20 ? 'disabled' : ''} onclick="craftItem('endgame')">合成 終末兵器 (稀色彩菊×1, 稠漿×20, 紅茶×1, 布丁×20)</button>` : ''}
         </div>
       </div>
-    </div>
+    `}
   `;
 }
 function exchangeCrystalToVeggies() {
@@ -3033,40 +4912,98 @@ const ITEM_ENCYCLOPEDIA = [
   }
 ];
 
+const MONSTER_CODEX_LIST = [
+  { group: 'mob', name: '異變的PY獸', boss: false, desc: '受到惡臭霧氣侵蝕而狂暴化的下北澤原生生物，成群結隊出沒於淺草外圍。' },
+  { group: 'mob', name: '狂亂的菊花', boss: false, desc: '盛開於惡臭土壤中的異變植物，會朝敵人噴射刺骨花瓣與惡臭孢子。' },
+  { group: 'mob', name: '頂級楚男', boss: false, desc: '身懷奇異光環的謎之戰士，據說首次擊敗時偶爾會遺落稀色彩菊。' },
+  { group: 'mob', name: '墮落的天屎', boss: false, desc: '背負殘破羽翼的惡臭使者，能施放全體範圍的惡臭衝擊。' },
+  { group: 'mob', name: 'KBS三人組', boss: false, desc: '象徵 kane（金）、bouryoku（暴力）、sekkusu（性）的三位一體菁英怪。' },
+  { group: 'boss', name: '阿斯莫德', boss: true, desc: '下北澤前線統帥，精通全體惡臭火炎與高頻壓制。' },
+  { group: 'boss', name: '我修院', boss: true, desc: '「非常に新鮮で、非常に美味しい」— 戴著墨鏡的美食審判官首領。' },
+  { group: 'boss', name: '佐々木淳平', boss: true, desc: '「もう待ちきれないよ！早く出してくれ！」— 雷電纏身的狂暴強敵。' },
+  { group: 'boss', name: 'YJSNPI', boss: true, desc: '野獸先輩（やじゅうせんぱい），擁有 810 號光環與極高全隊惡臭壓迫力。' },
+  { group: 'boss', name: 'GO', boss: true, desc: '頭繫紅帶的狂炎鬥士「豪」，爆發力與防禦力皆屬頂尖。' },
+  { group: 'boss', name: '伊藤文學', boss: true, desc: 'ラブオイル校長／淫夢之父，主線最終決戰的幕後黑手。' },
+  { group: 'special', name: '身才晶液守護者', boss: true, desc: '鎮守身才晶液副本深處的結晶巨像，擊敗可獲得大量身才晶液。' },
+  { group: 'special', name: '千瓣狂菊魔主', boss: true, desc: '盤踞菊花副本的狂暴花王，擊敗可獲得大量盛放的菊花。' },
+  { group: 'special', name: '煉獄領主・阿斯莫德', boss: true, desc: '無盡地獄每 5 層鎮守的深淵首領，隨層數無限強化。' }
+];
+
 function renderCodex(root) {
+  const subs = [
+    { id: 'items', icon: '🎒', label: '物品圖鑑', desc: `完整收錄《物品編》原文說明與持有量（共 ${ITEM_ENCYCLOPEDIA.length} 項）` },
+    { id: 'monsters', icon: '👾', label: '怪物圖鑑', desc: `收錄全小怪、首領、副本與無盡地獄魔物立繪檔案（共 ${MONSTER_CODEX_LIST.length} 隻）` }
+  ];
+
+  if (!state.codexSubtab || state.codexSubtab === 'hub') {
+    root.innerHTML = `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h2 style="margin:0;">📖 下北澤圖鑑 — 選擇支系統</h2>
+            <div class="muted">圖鑑系統包含 2 大檔案室，請選擇要查閱的內容：</div>
+          </div>
+          <button class="sm" onclick="openTutorialModal('codex')">❔ 圖鑑教學</button>
+        </div>
+        <div class="subhub-grid">
+          ${subs.map(s => `
+            <button class="subhub-card" onclick="enterSubSystem('codex','${s.id}','${s.label}','${s.icon}')">
+              <div>
+                <div class="subhub-icon">${s.icon}</div>
+                <div style="font-weight:900; font-size:1.02rem; margin-top:8px;">${s.label}</div>
+                <div class="muted" style="font-size:0.8rem; margin-top:4px;">${s.desc}</div>
+              </div>
+              <span class="mini-pill blue">點擊進入 →</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
   root.innerHTML = `
-    <div class="card" style="margin-bottom:18px;">
-      <h2>🎒 物品圖鑑（完全收錄《物品編》原文）</h2>
-      <div class="grid-3" style="margin-top:14px;">
-        ${ITEM_ENCYCLOPEDIA.map(it => {
-          const qty = it.key === '__veggies__' ? state.veggies.toLocaleString() : (it.key ? (state.items[it.key] || 0) : null);
-          return `<div class="card-box">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-              <b>${it.icon} ${it.name}</b>
-              ${qty !== null ? `<span class="mini-pill slate">持有：${qty}</span>` : ''}
+    <div class="subtabs">
+      <button class="pill" onclick="state.codexSubtab='hub'; renderMain();">⬅️ 全部支系統</button>
+      ${subs.map(s => `<button class="pill ${state.codexSubtab === s.id ? 'active' : ''}" onclick="enterSubSystem('codex','${s.id}','${s.label}','${s.icon}')">${s.icon} ${s.label}</button>`).join('')}
+    </div>
+    ${state.codexSubtab === 'items' ? `
+      <div class="card">
+        <h2>🎒 物品圖鑑（完全收錄《物品編》原文）</h2>
+        <div class="grid-3" style="margin-top:14px;">
+          ${ITEM_ENCYCLOPEDIA.map(it => {
+            const qty = it.key === '__veggies__' ? state.veggies.toLocaleString() : (it.key ? (state.items[it.key] || 0) : null);
+            return `<div class="card-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+                <b>${it.icon} ${it.name}</b>
+                ${qty !== null ? `<span class="mini-pill slate">持有：${qty}</span>` : ''}
+              </div>
+              <div class="muted" style="white-space:pre-line; font-size:0.8rem; line-height:1.6;">${it.body}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    ` : `
+      <div class="card">
+        <h2>👾 怪物圖鑑（含專屬魔物立繪）</h2>
+        <div class="grid-3" style="margin-top:14px;">
+          ${MONSTER_CODEX_LIST.map(m => `
+            <div class="card-box">
+              ${getMonsterPortraitSvg(m.name, m.boss)}
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:8px;">
+                <b>${m.boss ? '👹' : '👾'} ${m.name}</b>
+                <span class="mini-pill ${m.group === 'boss' ? 'red' : m.group === 'special' ? 'purple' : 'slate'}">${m.group === 'boss' ? '主線首領' : m.group === 'special' ? '副本/煉獄' : '一般魔物'}</span>
+              </div>
+              <div class="muted" style="font-size:0.79rem; margin-top:5px; line-height:1.55;">${m.desc}</div>
             </div>
-            <div class="muted" style="white-space:pre-line; font-size:0.8rem; line-height:1.6;">${it.body}</div>
-          </div>`;
-        }).join('')}
-      </div>
-    </div>
-    <div class="card">
-      <h2>📖 怪物圖鑑</h2>
-      <div class="grid-2" style="margin-top:10px;">
-        <div class="card-box">
-          <h3>小怪</h3>
-          <p class="muted" style="margin:0;">異變的PY獸、狂亂的菊花、頂級楚男、墮落的天屎、KBS三人組（kane(金)、bouryoku(暴力)、sekkusu(性)）</p>
-        </div>
-        <div class="card-box">
-          <h3>Boss</h3>
-          <p class="muted" style="margin:0;">阿斯莫德、我修院（非常に新鮮で、非常に美味しい）、佐々木淳平（もラ待ちきれないよ！早く出してくれ！）、YJSNPI（やじゅうせんぱい／野獣先輩）、GO（豪）、伊藤文學（ラブオ亻ル校長／淫夢之父）</p>
+          `).join('')}
         </div>
       </div>
-    </div>
+    `}
   `;
 }
 
-// ==================== MODALS: CHANGELOG, STORY, SETTINGS & S2 CODE ====================
+// ==================== MODALS: CHANGELOG, ILLUSTRATED OPENING STORY, SETTINGS & FIXED CODE ====================
 function openChangelogModal() {
   showModal('📋 更新日誌 — 下北澤・淺草寺', `
     ${CHANGELOG.map(c => `
@@ -3084,24 +5021,197 @@ function openChangelogModal() {
   `);
 }
 
-function showStoryModal() {
-  state.introSeen = true; saveState();
-  showModal('📖 西元 114514 年・下北澤末日檔案', `
-    <p style="margin-top:0; font-weight:700; color:#0f172a;">西元 114514 年，夏，8/10 日，地球被野獸星球機動艦隊攻佔。空氣中瀰漫著惡臭，地球人的統治敲起了喪鐘⋯⋯⋯⋯</p>
-    <p>然而，有一個男人，他自稱是耶穌基督在世，將地球上僅存的那座孤城放入了他的夢中。</p>
-    <p style="font-weight:700; color:var(--indigo-text);">而你，是這座城市——下北澤——的一位ホモ。</p>
-    <div class="card-box" style="margin:16px 0;">
-      <div style="font-weight:700; color:#0f172a; margin-bottom:6px;">🗺️ 設施解鎖進度</div>
-      <div style="font-size:0.84rem; line-height:1.8; color:#334155;">
+let openingStoryState = { step: 0, isReplay: false, draftName: '' };
+
+function buildStorySceneSvg(step) {
+  if (step === 0) {
+    return `<svg viewBox="0 0 640 360" aria-label="野獸星球艦隊降臨">
+      <defs>
+        <linearGradient id="st0Sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1e0521"/><stop offset="55%" stop-color="#7f1d1d"/><stop offset="100%" stop-color="#f97316"/>
+        </linearGradient>
+      </defs>
+      <rect width="640" height="360" fill="url(#st0Sky)"/>
+      <circle cx="510" cy="88" r="56" fill="#dc2626" opacity="0.45"/>
+      <circle cx="510" cy="88" r="38" fill="#fca5a5" opacity="0.35"/>
+      <!-- Alien Beast Armada Ships -->
+      <g fill="#0f172a" stroke="#f59e0b" stroke-width="2">
+        <ellipse cx="180" cy="96" rx="76" ry="18"/>
+        <path d="M135 84 L180 62 L225 84 Z" fill="#1e293b"/>
+        <ellipse cx="380" cy="134" rx="108" ry="24"/>
+        <path d="M312 118 L380 86 L448 118 Z" fill="#1e293b"/>
+        <ellipse cx="520" cy="74" rx="52" ry="13"/>
+      </g>
+      <!-- Descending Stench Beams -->
+      <polygon points="348,158 412,158 468,360 292,360" fill="#a855f7" opacity="0.22"/>
+      <polygon points="158,114 202,114 236,360 124,360" fill="#22c55e" opacity="0.16"/>
+      <!-- Ruined Earth Skyline -->
+      <path d="M0 360 L0 264 L42 264 L42 232 L78 242 L78 274 L126 274 L126 218 L164 218 L174 260 L220 260 L220 240 L262 248 L262 284 L322 284 L322 224 L366 234 L366 276 L432 276 L432 212 L478 228 L478 270 L542 270 L542 238 L596 244 L596 266 L640 266 L640 360 Z" fill="#090d16"/>
+      <text x="24" y="340" fill="#fde68a" font-size="14" font-weight="900" letter-spacing="2">A.D. 114514 — AUG 10</text>
+    </svg>`;
+  }
+  if (step === 1) {
+    return `<svg viewBox="0 0 640 360" aria-label="夢境中的孤城下北澤">
+      <defs>
+        <linearGradient id="st1Sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0f172a"/><stop offset="55%" stop-color="#312e81"/><stop offset="100%" stop-color="#7c3aed"/>
+        </linearGradient>
+        <radialGradient id="dreamDome" cx="50%" cy="48%" r="52%">
+          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.34"/>
+          <stop offset="72%" stop-color="#38bdf8" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.72"/>
+        </radialGradient>
+      </defs>
+      <rect width="640" height="360" fill="url(#st1Sky)"/>
+      <circle cx="90" cy="54" r="2.2" fill="#fff"/><circle cx="170" cy="36" r="1.8" fill="#fff"/><circle cx="520" cy="48" r="2.4" fill="#fff"/><circle cx="585" cy="96" r="1.8" fill="#fff"/>
+      <!-- Shimmering Dream Bubble enclosing Shimokitazawa -->
+      <circle cx="320" cy="186" r="136" fill="url(#dreamDome)" stroke="#fef08a" stroke-width="2.5" stroke-dasharray="10 6"/>
+      <!-- City & Torii inside the dream -->
+      <path d="M206 254 Q320 226 434 254 L416 286 Q320 314 224 286 Z" fill="#1e293b"/>
+      <g transform="translate(260,152)">
+        <path d="M0 18 Q60 6 120 18 L116 28 Q60 18 4 28 Z" fill="#dc2626"/>
+        <rect x="14" y="36" width="92" height="8" fill="#b91c1c"/>
+        <rect x="24" y="24" width="11" height="84" fill="#dc2626"/>
+        <rect x="85" y="24" width="11" height="84" fill="#dc2626"/>
+        <rect x="48" y="22" width="24" height="22" rx="3" fill="#0f172a" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="60" y="37" text-anchor="middle" fill="#fde047" font-size="9" font-weight="900">下北</text>
+      </g>
+      <text x="320" y="344" text-anchor="middle" fill="#e0e7ff" font-size="13" font-weight="800" letter-spacing="2">孤城・下北澤夢境結界</text>
+    </svg>`;
+  }
+  if (step === 2) {
+    return `<svg viewBox="0 0 640 360" aria-label="下北澤市民登錄證">
+      <defs>
+        <linearGradient id="st2Bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e3a8a"/>
+        </linearGradient>
+      </defs>
+      <rect width="640" height="360" fill="url(#st2Bg)"/>
+      <circle cx="520" cy="70" r="95" fill="#f59e0b" opacity="0.14"/>
+      <circle cx="110" cy="290" r="85" fill="#38bdf8" opacity="0.14"/>
+      <!-- Stylized Citizen Pass Card -->
+      <rect x="115" y="54" width="410" height="252" rx="22" fill="rgba(255,255,255,0.1)" stroke="#fbbf24" stroke-width="2.5"/>
+      <rect x="145" y="92" width="96" height="96" rx="18" fill="linear-gradient(135deg,#f59e0b,#dc2626)" stroke="#fef3c7" stroke-width="2.5"/>
+      <text x="193" y="152" text-anchor="middle" font-size="44">⛩️</text>
+      <text x="266" y="114" fill="#fde68a" font-size="13" font-weight="800" letter-spacing="2">SHIMOKITAZAWA RESIDENT ID</text>
+      <text x="266" y="150" fill="#ffffff" font-size="24" font-weight="900">${escapeHtml(openingStoryState.draftName || state.playerName || '下北澤ホモ')}</text>
+      <rect x="266" y="168" width="218" height="10" rx="5" fill="rgba(255,255,255,0.22)"/>
+      <rect x="266" y="188" width="156" height="10" rx="5" fill="rgba(255,255,255,0.14)"/>
+      <rect x="145" y="226" width="350" height="50" rx="12" fill="rgba(15,23,42,0.58)" stroke="rgba(255,255,255,0.2)"/>
+      <text x="320" y="256" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="700">達成 5 級草開啟王道銀行後將配發專屬找回碼</text>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 640 360" aria-label="踏入下北澤大廳">
+    <defs>
+      <linearGradient id="st3Sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1d4ed8"/><stop offset="55%" stop-color="#f97316"/><stop offset="100%" stop-color="#fde047"/>
+      </linearGradient>
+    </defs>
+    <rect width="640" height="360" fill="url(#st3Sky)"/>
+    <circle cx="320" cy="214" r="76" fill="#fef08a" opacity="0.88"/>
+    <path d="M0 286 Q160 228 320 264 T640 248 L640 360 L0 360 Z" fill="#1e293b"/>
+    <g transform="translate(205,134)">
+      <path d="M0 28 Q115 8 230 28 L222 44 Q115 28 8 44 Z" fill="#dc2626" stroke="#450a0a" stroke-width="2.5"/>
+      <rect x="26" y="56" width="178" height="12" fill="#b91c1c"/>
+      <rect x="44" y="38" width="18" height="162" fill="#dc2626"/>
+      <rect x="168" y="38" width="18" height="162" fill="#dc2626"/>
+    </g>
+    <text x="320" y="338" text-anchor="middle" fill="#fef9c3" font-size="16" font-weight="900" letter-spacing="3">歡迎來到 下北澤・淺草寺</text>
+  </svg>`;
+}
+
+function renderOpeningStory() {
+  const s = openingStoryState.step;
+  const scenes = [
+    {
+      tag: '序章 1/4 — 末日降臨',
+      title: '西元 114514 年・野獸艦隊入侵',
+      body: `<p style="margin:0; line-height:1.8; color:#e2e8f0;">西元 <b>114514 年，夏，8/10 日</b>，地球被野獸星球機動艦隊攻佔。<br>空氣中瀰漫著難以言喻的惡臭，地球人的統治敲起了喪鐘⋯⋯⋯⋯</p>`
+    },
+    {
+      tag: '序章 2/4 — 夢境孤城',
+      title: '最後的避難所：下北澤',
+      body: `<p style="margin:0; line-height:1.8; color:#e2e8f0;">然而，有一個男人，他自稱是耶穌基督在世，將地球上僅存的那座孤城放入了他的夢中。<br>在朱紅鳥居與淺草寺的庇護下，這座城市——<b style="color:#fde68a;">下北澤</b>——奇蹟似地延續了日常。</p>`
+    },
+    {
+      tag: '序章 3/4 — 市民登錄',
+      title: '而你，是這座下北澤的一位ホモ⋯⋯',
+      body: `<p style="margin:0 0 12px; line-height:1.7; color:#e2e8f0;">在踏入下北澤大廳展開生活前，請留下你的稱呼（日後隨時可於大廳左上方個人資料卡修改）：</p>
+        <input id="storyNameInput" value="${escapeHtml(openingStoryState.draftName)}" maxlength="16" placeholder="請輸入您的遊戲名稱（例如：野獸先鋒）"
+          oninput="openingStoryState.draftName=this.value;"
+          style="width:100%; padding:11px 14px; border-radius:12px; border:1.5px solid #fbbf24; background:#1e293b; color:#ffffff; font-size:1rem; font-weight:700;" />`
+    },
+    {
+      tag: '序章 4/4 — 啟程指南',
+      title: `歡迎你，${escapeHtml((openingStoryState.draftName || state.playerName || '下北澤ホモ').trim() || '下北澤ホモ')}！`,
+      body: `<div style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.16); border-radius:12px; padding:12px 14px; font-size:0.84rem; line-height:1.8; color:#e2e8f0;">
         • <b>1 級草</b>：淺草牧場（雷普 PY 獸賺蔬菜棒）、淺草超市<br>
-        • <b>2 級草</b>：征途系統（招募、訓練、戰鬥）+ <b>免費自選普池祈禱</b><br>
-        • <b>5 級草</b>：王道銀行（減緩飢餓、OP 技能節點、合成倉庫、<b>自動生成專屬找回碼</b>）<br>
-        • <b>10 級草</b>：淺草寺（風狂草、衣直草、青青草）
+        • <b>2 級草</b>：征途系統（招募、訓練、主線戰鬥）＋ <b>免費自選普池勇者</b><br>
+        • <b>5 級草</b>：王道銀行（自動生成 <b>2英文+8數字固定找回碼</b>、OP 節點、合成）<br>
+        • <b>10 級草</b>：淺草寺（鳥居參拜與草祀祝福）<br>
+        • <b>12 級草＋主線 1-1</b>：征途副本（身才晶液 / 菊花）→ 通關任意副本開啟 <b>🔥 無盡地獄</b>！
+      </div>`
+    }
+  ];
+  const cur = scenes[s] || scenes[0];
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="story-cinema-overlay">
+      <div class="story-card">
+        <div class="story-art-frame">${buildStorySceneSvg(s)}</div>
+        <div class="story-body">
+          <div class="story-dots">${scenes.map((_, i) => `<div class="story-dot ${i <= s ? 'active' : ''}"></div>`).join('')}</div>
+          <div style="font-size:0.76rem; color:#fde68a; font-weight:800; letter-spacing:0.12em;">${cur.tag}</div>
+          <h2 style="margin:4px 0 10px; color:#ffffff; font-size:1.25rem;">${cur.title}</h2>
+          ${cur.body}
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:18px; flex-wrap:wrap;">
+            <div>
+              ${s > 0 ? `<button class="btn-glass" onclick="prevOpeningStory()">← 上一幕</button>` : (openingStoryState.isReplay ? `<button class="btn-glass" onclick="closeModal()">關閉</button>` : '')}
+            </div>
+            <div style="display:flex; gap:8px;">
+              ${s < scenes.length - 1
+                ? `<button class="amber" style="padding:10px 22px;" onclick="nextOpeningStory()">下一幕 →</button>`
+                : `<button class="amber" style="padding:10px 24px;" onclick="finishOpeningStory()">🚀 ${openingStoryState.isReplay ? '返回下北澤' : '踏入大廳並開始新手教學！'}</button>`}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
-    <button class="primary" style="width:100%; height:44px;" onclick="closeModal()">開始下北澤的日常！</button>
-  `);
+  `;
 }
+
+function openOpeningStory(isReplay = false) {
+  openingStoryState = { step: 0, isReplay: !!isReplay, draftName: state.playerName || '下北澤ホモ' };
+  renderOpeningStory();
+}
+function prevOpeningStory() {
+  if (openingStoryState.step === 2) {
+    const el = document.getElementById('storyNameInput');
+    if (el) openingStoryState.draftName = el.value;
+  }
+  openingStoryState.step = Math.max(0, openingStoryState.step - 1);
+  renderOpeningStory();
+}
+function nextOpeningStory() {
+  if (openingStoryState.step === 2) {
+    const el = document.getElementById('storyNameInput');
+    const nm = (el ? el.value : openingStoryState.draftName || '').trim();
+    openingStoryState.draftName = nm || '下北澤ホモ';
+    state.playerName = openingStoryState.draftName.slice(0, 16);
+    saveState();
+  }
+  openingStoryState.step = Math.min(3, openingStoryState.step + 1);
+  renderOpeningStory();
+}
+function finishOpeningStory() {
+  const nm = (openingStoryState.draftName || state.playerName || '下北澤ホモ').trim();
+  state.playerName = (nm || '下北澤ホモ').slice(0, 16);
+  state.introSeen = true;
+  saveState();
+  closeModal();
+  renderHUD(); renderNav(); renderMain();
+  if (!openingStoryState.isReplay) maybeShowTutorial('lobby');
+}
+function showStoryModal() { openOpeningStory(true); }
 
 const ITEM_KEYS = Object.keys(createDefaultState().items);
 const HERO_KEYS = Object.keys(HERO_TEMPLATES);
@@ -3143,7 +5253,7 @@ function encodeShortSave(s) {
 function decodeShortSave(code) {
   const b64 = code.trim().slice(3).replace(/-/g, '+').replace(/_/g, '/');
   const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), ref = { i: 0 };
-  const s = createDefaultState(); s.introSeen = true; s.recoveryCodeUnlocked = true;
+  const s = createDefaultState(); s.introSeen = true; s.recoveryCodeUnlocked = true; s.fixedRecoveryCode = generateFixedRecoveryCode();
   const flags = bytes[ref.i++] || 0;
   if (flags & 1) { s.veggies = readVarint(bytes, ref); s.satiety = readVarint(bytes, ref); s.grassLevel = readVarint(bytes, ref) + 1; s.grassHits = readVarint(bytes, ref); s.gameMins = readVarint(bytes, ref) * 60; }
   if (flags & 2) { s.best20s = readVarint(bytes, ref); s.freePrayUsed = !!bytes[ref.i++]; s.keys = [0,1,2,3].map(() => String.fromCharCode(bytes[ref.i++])); }
@@ -3164,6 +5274,26 @@ function decodeShortSave(code) {
   return s;
 }
 
+function copyTextQuick(text, btnEl) {
+  const done = () => {
+    if (btnEl) {
+      const orig = btnEl.textContent;
+      btnEl.textContent = '✅ 已複製';
+      setTimeout(() => { btnEl.textContent = orig; }, 1500);
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(done);
+  } else {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+    } catch (e) {}
+    done();
+  }
+}
+
 function copyCodeFromBox(boxId, btnEl) {
   const el = document.getElementById(boxId);
   if (!el) return;
@@ -3182,39 +5312,65 @@ function copyCodeFromBox(boxId, btnEl) {
 }
 
 function unlockRecoveryCode(showPopup = true) {
+  let changed = false;
   if (!state.recoveryCodeUnlocked) {
     state.recoveryCodeUnlocked = true;
+    changed = true;
+  }
+  if (!isValidFixedCode(state.fixedRecoveryCode)) {
+    state.fixedRecoveryCode = generateFixedRecoveryCode();
+    changed = true;
+  }
+  if (changed) {
     saveState();
     renderNav();
+    if (state.activeTab === 'lobby') renderMain();
   }
   if (showPopup) openRecoveryCodePopup(true);
 }
 
 function openRecoveryCodePopup(isFirstUnlock = false) {
   if (!state.recoveryCodeUnlocked) return;
-  const code = encodeShortSave(state);
-  showModal(isFirstUnlock ? '🏦 王道銀行已開啟！專屬找回碼已生成' : '🔑 王道銀行專屬超短找回碼', `
+  if (!isValidFixedCode(state.fixedRecoveryCode)) { state.fixedRecoveryCode = generateFixedRecoveryCode(); saveState(); }
+  const fixedCode = state.fixedRecoveryCode;
+  const s2Code = encodeShortSave(state);
+  showModal(isFirstUnlock ? '🏦 王道銀行已開啟！固定找回碼已生成' : '🔑 王道銀行專屬固定找回碼', `
     <div class="card-box" style="background:linear-gradient(135deg,#fffbeb,#fef3c7); border-color:#f59e0b; margin-bottom:14px;">
       <div style="font-weight:800; color:#92400e; margin-bottom:4px;">
         ${isFirstUnlock ? '🎉 恭喜達成 5 級草並開啟「王道銀行」！' : '🏦 王道銀行存檔金庫已為您同步最新進度'}
       </div>
       <div style="font-size:0.83rem; color:#78350f;">
-        系統已正式為您生成專屬超短找回碼（僅 <b>${code.length}</b> 字元）。請妥善保存，日後可在「⚙️ 設定/存檔」中隨時查看、更新或跨裝置還原進度！
+        系統已正式配發您的<b>固定格式找回碼（2 個大寫英文字母 + 8 個數字）</b>，同步顯示於大廳左上方的「個人資料卡」。
       </div>
     </div>
-    <textarea id="bankCodeBox" readonly style="width:100%; height:66px; background:var(--surface-subtle); color:var(--navy); font-family:monospace; font-size:0.96rem; border:1.5px solid var(--navy); border-radius:10px; padding:10px; word-break:break-all;">${code}</textarea>
+    <input id="bankCodeBox" readonly value="${fixedCode}" style="width:100%; text-align:center; background:var(--surface-subtle); color:var(--navy); font-family:monospace; font-size:1.35rem; font-weight:900; letter-spacing:0.18em; border:2px solid var(--navy); border-radius:12px; padding:12px;" />
     <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
-      <button class="primary" style="flex:1;" onclick="copyCodeFromBox('bankCodeBox', this)">📋 一鍵複製找回碼</button>
+      <button class="primary" style="flex:1;" onclick="copyCodeFromBox('bankCodeBox', this)">📋 一鍵複製固定找回碼</button>
       ${isFirstUnlock ? `<button class="amber" onclick="closeModal(); switchTab('bank');">前往王道銀行 →</button>` : `<button onclick="closeModal()">關閉</button>`}
     </div>
+    <details style="margin-top:14px;">
+      <summary class="muted" style="cursor:pointer; font-size:0.8rem; font-weight:700;">🌐 需要跨裝置 / 清除瀏覽器後還原？點此展開跨裝置備份碼 (S2)</summary>
+      <textarea id="bankS2Box" readonly style="width:100%; height:56px; margin-top:8px; background:var(--surface-subtle); color:var(--navy); font-family:monospace; font-size:0.82rem; border:1px solid var(--border-strong); border-radius:10px; padding:8px; word-break:break-all;">${s2Code}</textarea>
+      <button class="sm" style="margin-top:6px;" onclick="copyCodeFromBox('bankS2Box', this)">複製跨裝置備份碼</button>
+    </details>
   `);
 }
 
 function openSettingsModal() {
   const unlocked = !!state.recoveryCodeUnlocked;
-  const code = unlocked ? encodeShortSave(state) : '';
+  if (unlocked && !isValidFixedCode(state.fixedRecoveryCode)) { state.fixedRecoveryCode = generateFixedRecoveryCode(); saveState(); }
+  const fixedCode = unlocked ? state.fixedRecoveryCode : '';
+  const s2Code = unlocked ? encodeShortSave(state) : '';
   const bankPct = Math.min(100, Math.round((state.grassLevel / 5) * 100));
-  showModal('⚙️ 設定與超短找回碼', `
+  showModal('⚙️ 設定與固定找回碼', `
+    <div style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:700;">👤 玩家暱稱：${escapeHtml(state.playerName || '下北澤ホモ')}</div>
+        <div class="muted" style="font-size:0.78rem;">顯示於大廳左上方個人資料卡</div>
+      </div>
+      <button class="sm" onclick="openEditNameModal()">✏️ 修改名稱</button>
+    </div>
+    <hr class="divider">
     <div style="margin-bottom:16px;">
       <div style="font-weight:700; margin-bottom:6px;">🎹 音遊軌道按鍵（4個不重複英文字母）</div>
       <div style="display:flex; gap:8px;">
@@ -3235,13 +5391,18 @@ function openSettingsModal() {
     <hr class="divider">
     <div style="margin-bottom:16px;">
       ${unlocked ? `
-        <div style="font-weight:700; margin-bottom:4px;">💾 專屬超短找回碼（目前僅 ${code.length} 字元）</div>
-        <textarea id="saveCodeBox" readonly style="width:100%; height:62px; background:var(--surface-subtle); color:var(--navy); font-family:monospace; font-size:0.95rem; border:1px solid var(--border-strong); border-radius:10px; padding:10px; word-break:break-all;">${code}</textarea>
+        <div style="font-weight:700; margin-bottom:6px;">🔑 專屬固定找回碼（2 大寫英文 + 8 數字）</div>
+        <input id="saveCodeBox" readonly value="${fixedCode}" style="width:100%; text-align:center; background:var(--surface-subtle); color:var(--navy); font-family:monospace; font-size:1.25rem; font-weight:900; letter-spacing:0.18em; border:1.5px solid var(--navy); border-radius:10px; padding:10px;" />
+        <details style="margin-top:8px;">
+          <summary class="muted" style="cursor:pointer; font-size:0.78rem; font-weight:700;">🌐 跨裝置離線備份碼 (S2，${s2Code.length}字元)</summary>
+          <textarea id="saveS2Box" readonly style="width:100%; height:54px; margin-top:6px; background:var(--surface-subtle); color:var(--navy); font-family:monospace; font-size:0.8rem; border:1px solid var(--border-strong); border-radius:8px; padding:8px; word-break:break-all;">${s2Code}</textarea>
+          <button class="sm" style="margin-top:4px;" onclick="copyCodeFromBox('saveS2Box', this)">複製 S2 備份碼</button>
+        </details>
       ` : `
         <div class="card-box" style="background:var(--surface-subtle); border-style:dashed;">
           <div style="font-weight:800; color:var(--navy); margin-bottom:4px;">🔒 找回碼尚未生成</div>
           <div class="muted" style="font-size:0.82rem; margin-bottom:8px;">
-            開啟「🏦 王道銀行」（淺草牧場達成 <b>5 級草</b>）時，系統才會自動生成您的專屬找回碼並跳出提示。
+            開啟「🏦 王道銀行」（淺草牧場達成 <b>5 級草</b>）時，系統才會自動生成您的固定找回碼並跳出提示。
           </div>
           <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:700; margin-bottom:4px;">
             <span>開啟王道銀行進度</span><span>${state.grassLevel} / 5 級草 (${bankPct}%)</span>
@@ -3262,10 +5423,52 @@ function saveKeySettings() {
   if (val.length !== 4 || new Set(val).size !== 4) return alert('請輸入 4 個不重複的按鍵！');
   state.keys = val.split(''); saveState(); renderMain(); alert('按鍵已更新！');
 }
-function importSave() {
-  const code = prompt('請貼上找回碼（S2-...）：'); if (!code) return;
-  try { state = decodeShortSave(code); saveState(); renderHUD(); renderNav(); renderMain(); closeModal(); alert('找回成功！'); }
-  catch (e) { alert('找回碼格式錯誤！'); }
+function importSave(providedCode) {
+  const raw = typeof providedCode === 'string' ? providedCode : prompt('請輸入 10 碼固定找回碼（如 AB12345678）或跨裝置備份碼（S2-...）：');
+  if (!raw) return;
+  const code = raw.trim();
+  const upper = code.toUpperCase();
+  if (isValidFixedCode(upper)) {
+    try {
+      const reg = JSON.parse(localStorage.getItem('shimokitazawa_code_registry_v1') || '{}');
+      if (!reg[upper]) {
+        alert('本機王道銀行金庫查無此固定找回碼！若為跨裝置轉移，請輸入「S2-...」跨裝置備份碼。');
+        return;
+      }
+      const parsed = JSON.parse(reg[upper]);
+      const base = createDefaultState();
+      state = {
+        ...base, ...parsed,
+        items: { ...base.items, ...(parsed.items || {}) },
+        pity: { ...base.pity, ...(parsed.pity || {}) },
+        bank: { ...base.bank, ...(parsed.bank || {}) },
+        buffs: { ...base.buffs, ...(parsed.buffs || {}) },
+        stats: { ...base.stats, ...(parsed.stats || {}) },
+        tutorialsSeen: { ...base.tutorialsSeen, ...(parsed.tutorialsSeen || {}) },
+        clearedDungeons: Array.isArray(parsed.clearedDungeons) ? parsed.clearedDungeons : [],
+        activeTab: 'lobby',
+        fixedRecoveryCode: upper,
+        recoveryCodeUnlocked: true
+      };
+      saveState(); renderHUD(); renderNav(); renderMain(); closeModal();
+      alert(`找回成功！已還原帳號「${state.playerName}」（${upper}）。`);
+    } catch (e) {
+      alert('找回碼資料讀取失敗！');
+    }
+    return;
+  }
+  if (code.startsWith('S2-')) {
+    try {
+      state = decodeShortSave(code);
+      state.activeTab = 'lobby';
+      saveState(); renderHUD(); renderNav(); renderMain(); closeModal();
+      alert('跨裝置備份還原成功！');
+    } catch (e) {
+      alert('找回碼格式錯誤！');
+    }
+    return;
+  }
+  alert('找回碼格式錯誤！請輸入「2 個大寫英文 + 8 個數字」（如 AB12345678）或「S2-...」。');
 }
 
 function showModal(title, html) {
@@ -3274,7 +5477,10 @@ function showModal(title, html) {
 function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
 
 renderHUD(); renderNav(); renderMain();
-if (!state.introSeen) showStoryModal();
+runBootLoading(() => {
+  if (!state.introSeen) openOpeningStory(false);
+  else maybeShowTutorial('lobby');
+});
 </script>
 </body>
 </html>
