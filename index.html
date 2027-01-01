@@ -2730,7 +2730,8 @@ function renderEndlessHell(body) {
 }
 
 function rollWeighted(list) {
-  let r = Math.random() * 100;
+  const total = list.reduce((sum, [, w]) => sum + w, 0);
+  let r = Math.random() * total;
   for (const [val, w] of list) { r -= w; if (r <= 0) return val; }
   return list[list.length - 1][0];
 }
@@ -3023,10 +3024,10 @@ function openGachaRateModal(poolKey) {
       cost: '單抽 🥕 1,500 ｜ 十連 🥕 15,000',
       pity: '120 抽必中普池勇者（出角後重置計數）',
       rows: [
-        ['普池勇者（10位均分）', '1.0%'],
-        ['冷藏咖哩（1～100個）', '50.0%'],
-        ['聖水（1～10個）', '20.0%'],
-        ['解放種子（1～10個）', '10.0%'],
+        ['普池角色（10位均分）', '1.0%'],
+        ['冷藏咖哩合計（×1 25% / ×2 10% / ×3 7% / ×5 4.9% / ×10 3% / ×100 0.1%）', '50.0%'],
+        ['聖水合計（×1 10% / ×2 5% / ×5 3% / ×10 2%）', '20.0%'],
+        ['解放種子合計（×1 5% / ×2 3% / ×5 1.7% / ×10 0.3%）', '10.0%'],
         ['吃不完的懲罰（×1）', '19.0%']
       ]
     },
@@ -3035,34 +3036,34 @@ function openGachaRateModal(poolKey) {
       cost: '單抽 🥕 3,000 ｜ 十連 🥕 30,000（現實每週輪替）',
       pity: '100 抽小保底（75% 普池 / 25% 當期限定）；200 抽大保底必中當期限定勇者',
       rows: [
-        [`當期限定勇者（${lim.hero}）`, '0.1%'],
-        ['普池勇者（10位均分）', '0.5%'],
-        ['冷藏咖哩（1～100個）', '49.7%'],
-        ['聖水（1～10個）', '19.9%'],
-        ['解放種子（1～10個）', '9.9%'],
-        ['吃不完的懲罰（×1）', '19.9%']
+        [`限定角色（${lim.hero}）`, '0.1%'],
+        ['普池角色（5位常駐）', '0.5%'],
+        ['冷藏咖哩合計（×1 25% / ×2 10% / ×3 7% / ×5 4.9% / ×10 3% / ×100 0.1%）', '50.0%'],
+        ['聖水合計（×1 10% / ×2 5% / ×5 3% / ×10 2%）', '20.0%'],
+        ['解放種子合計（×1 5% / ×2 3% / ×5 1.7% / ×10 0.3%）', '10.0%'],
+        ['吃不完的懲罰（×1）', '19.4%']
       ]
     },
     stdWep: {
       title: '🗡️ 專武常駐獎池 — 招募機率說明',
       cost: '單抽 💎 120 身才晶液 ｜ 十連 💎 1,200 身才晶液',
-      pity: '累計 300 抽可自選任意專武 1 把（限 1 次）',
+      pity: '無保底機制；累計 300 抽可自選任意專武 1 把（僅限 1 次）',
       rows: [
-        ['獨特傳奇專武', '1.0%'],
-        ['通用神話專武', '10.0%'],
-        ['冷藏咖哩（1～100個）', '60.0%'],
-        ['解放種子（1～10個）', '10.0%'],
-        ['盛放的菊花（1～5個）', '19.0%']
+        ['獨特專武', '1.0%'],
+        ['通用專武', '10.0%'],
+        ['冷藏咖哩合計（×1 25% / ×2 20% / ×3 7% / ×5 4.9% / ×10 3% / ×100 0.1%）', '60.0%'],
+        ['解放種子合計（×1 5% / ×2 3% / ×5 1.7% / ×10 0.3%）', '10.0%'],
+        ['盛放的菊花合計（×1 11% / ×2 5% / ×5 3%）', '19.0%']
       ]
     },
     limWep: {
       title: `🔥 專武限定獎池（UP：${limWep.name}）— 招募機率說明`,
       cost: '單抽 💎 150 身才晶液 ｜ 十連 💎 1,500 身才晶液',
-      pity: '120 抽保底當期專屬獨特專武（限 1 次）',
+      pity: '120 抽保底當期專屬獨特專武（僅限 1 次）',
       rows: [
-        [`當期專屬獨特專武（${limWep.name}）`, '0.1%'],
-        ['一般獨特傳奇專武', '10.0%'],
-        ['盛放的菊花（1～10個）', '89.9%']
+        [`專屬的獨特專武（${limWep.name}）`, '0.1%'],
+        ['獨特專武', '10.0%'],
+        ['盛放的菊花合計（×1 44.78% / ×2 26.23% / ×5 15.11% / ×10 3.78%）', '89.9%']
       ]
     }
   };
@@ -3213,21 +3214,29 @@ function pullHero(pool, count) {
   for (let i = 0; i < count; i++) {
     state.stats.totalPulls += 1;
     let wonHero = null, tag = '';
+    const r = Math.random() * 100;
+    let itemRoll = r;
     if (pool === 'std') {
       state.pity.stdHero += 1;
-      if (state.pity.stdHero >= 120 || Math.random() < 0.01) {
+      if (state.pity.stdHero >= 120 || r < 1.0) {
         state.pity.stdHero = 0; wonHero = STANDARD_POOL[Math.floor(Math.random() * STANDARD_POOL.length)]; tag = '普池勇者';
+      } else {
+        itemRoll = r - 1.0; // remaining 99%: 50 curry, 10 seed, 20 water, 19 punish
       }
     } else {
       state.pity.limHero += 1;
-      if (state.pity.limHero >= 200) { state.pity.limHero = 0; wonHero = limUp; tag = '大保底限定'; }
-      else if (state.pity.limHero === 100) {
-        wonHero = Math.random() < 0.25 ? limUp : STANDARD_POOL[Math.floor(Math.random() * STANDARD_POOL.length)];
-        tag = wonHero === limUp ? '小保底限定' : '小保底普池';
+      if (state.pity.limHero >= 200) {
+        state.pity.limHero = 0; wonHero = limUp; tag = '大保底限定';
+      } else if (state.pity.limHero === 100) {
+        const hitLim = Math.random() < 0.25;
+        if (hitLim) { state.pity.limHero = 0; wonHero = limUp; tag = '小保底限定'; }
+        else { wonHero = STANDARD_POOL[Math.floor(Math.random() * STANDARD_POOL.length)]; tag = '小保底普池'; }
+      } else if (r < 0.1) {
+        state.pity.limHero = 0; wonHero = limUp; tag = '限定勇者';
+      } else if (r < 0.6) {
+        wonHero = STANDARD_POOL[Math.floor(Math.random() * STANDARD_POOL.length)]; tag = '普池勇者';
       } else {
-        const r = Math.random() * 100;
-        if (r < 0.1) { state.pity.limHero = 0; wonHero = limUp; tag = '限定勇者'; }
-        else if (r < 0.6) { wonHero = STANDARD_POOL[Math.floor(Math.random() * STANDARD_POOL.length)]; tag = '普池勇者'; }
+        itemRoll = r - 0.6; // remaining 99.4%: 50 curry, 10 seed, 20 water, 19.4 punish
       }
     }
     if (wonHero) {
@@ -3239,10 +3248,9 @@ function pullHero(pool, count) {
       });
       continue;
     }
-    const r = Math.random() * 100;
-    if (r < 50) { const q = rollWeighted([[1,25],[2,10],[3,7],[5,4.9],[10,3],[100,0.1]]); state.items['冷藏咖哩'] += q; results.push({ kind: 'item', name: '冷藏咖哩', icon: '🍛', rarity: q >= 10 ? '稀有' : '普通', tag: '物資', sub: `×${q}` }); }
-    else if (r < 60) { const q = rollWeighted([[1,5],[2,3],[5,1.7],[10,0.3]]); state.items['解放種子'] += q; results.push({ kind: 'item', name: '解放種子', icon: '🌱', rarity: q >= 5 ? '超稀有' : '稀有', tag: '突破素材', sub: `×${q}` }); }
-    else if (r < 80) { const q = rollWeighted([[1,10],[2,5],[5,3],[10,2]]); state.items['聖水'] += q; results.push({ kind: 'item', name: '聖水', icon: '💧', rarity: q >= 5 ? '超稀有' : '稀有', tag: '技能素材', sub: `×${q}` }); }
+    if (itemRoll < 50) { const q = rollWeighted([[1,25],[2,10],[3,7],[5,4.9],[10,3],[100,0.1]]); state.items['冷藏咖哩'] += q; results.push({ kind: 'item', name: '冷藏咖哩', icon: '🍛', rarity: q >= 10 ? '稀有' : '普通', tag: '物資', sub: `×${q}` }); }
+    else if (itemRoll < 60) { const q = rollWeighted([[1,5],[2,3],[5,1.7],[10,0.3]]); state.items['解放種子'] += q; results.push({ kind: 'item', name: '解放種子', icon: '🌱', rarity: q >= 5 ? '超稀有' : '稀有', tag: '突破素材', sub: `×${q}` }); }
+    else if (itemRoll < 80) { const q = rollWeighted([[1,10],[2,5],[5,3],[10,2]]); state.items['聖水'] += q; results.push({ kind: 'item', name: '聖水', icon: '💧', rarity: q >= 5 ? '超稀有' : '稀有', tag: '技能素材', sub: `×${q}` }); }
     else { state.items['吃不完的懲罰'] += 1; results.push({ kind: 'item', name: '吃不完的懲罰', icon: '🍮', rarity: '普通', tag: '兌換幣', sub: '×1' }); }
   }
   saveState(); renderHUD(); renderNav(); renderMain();
