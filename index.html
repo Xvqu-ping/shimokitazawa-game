@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>下北澤・淺草寺（測試版 v0.6）</title>
+<title>下北澤・淺草寺（測試版 v0.7）</title>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -796,14 +796,66 @@
   .story-dot { width: 22px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.18); }
   .story-dot.active { background: #f59e0b; }
 
-  /* Tutorial Step Card */
-  .tut-step-box {
-    background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 12px;
-    padding: 12px 14px; margin-bottom: 10px; display: flex; gap: 10px; align-items: flex-start;
+  /* Hand-Holding Spotlight Tutorial Overlay */
+  .spot-layer { position: fixed; inset: 0; z-index: 275; pointer-events: none; }
+  .spot-blocker {
+    position: fixed; background: rgba(9, 13, 22, 0.72);
+    pointer-events: auto; transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .tut-num {
-    width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: #fff;
-    font-size: 0.78rem; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  .spot-ring {
+    position: fixed; border-radius: 14px; border: 3px solid #fbbf24;
+    box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.28), 0 0 28px rgba(251, 191, 36, 0.8);
+    pointer-events: none; z-index: 276;
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: spotPulse 1.3s ease-in-out infinite;
+  }
+  @keyframes spotPulse {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.35), 0 0 20px rgba(251, 191, 36, 0.72); }
+    50% { box-shadow: 0 0 0 8px rgba(251, 191, 36, 0.16), 0 0 34px rgba(251, 191, 36, 0.98); }
+  }
+  .spot-finger {
+    position: fixed; z-index: 278; font-size: 1.9rem; line-height: 1;
+    pointer-events: none; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6));
+    transition: left 0.25s ease, top 0.25s ease;
+    animation: spotTap 0.9s ease-in-out infinite;
+  }
+  @keyframes spotTap {
+    0%, 100% { transform: translate(-50%, 0) scale(1); }
+    50% { transform: translate(-50%, -10px) scale(1.1); }
+  }
+  .spot-coach {
+    position: fixed; z-index: 280; width: min(390px, calc(100vw - 24px));
+    background: #0f172a; color: #f8fafc; border: 2px solid #fbbf24;
+    border-radius: 16px; padding: 15px 17px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); pointer-events: auto;
+    transition: left 0.25s ease, top 0.25s ease;
+  }
+  .spot-toast {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+    z-index: 320; background: linear-gradient(135deg, #059669, #10b981);
+    color: #fff; font-weight: 800; font-size: 0.86rem; padding: 8px 18px;
+    border-radius: 999px; box-shadow: 0 8px 24px rgba(5, 150, 105, 0.45);
+    pointer-events: none; animation: gcResultIn 0.2s ease-out;
+  }
+
+  /* Endless Hell AUTO Battle Controls */
+  .auto-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 10px 14px; border-radius: 14px; margin-bottom: 12px;
+    background: linear-gradient(135deg, #1f0a14, #3b0a18);
+    border: 1.5px solid #ef4444; color: #fef2f2;
+  }
+  .auto-bar select {
+    padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(15,23,42,0.85); color: #fff; font-size: 0.78rem; font-weight: 700;
+  }
+  .auto-btn-on {
+    background: #059669 !important; color: #fff !important; border-color: #34d399 !important;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.35);
+  }
+  .unit-card.auto-acting {
+    border-color: #f59e0b !important;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
   }
 </style>
 </head>
@@ -813,10 +865,10 @@
     <div class="header-row">
       <div>
         <div class="brand-title-line">
-          <button class="primary sm" onclick="goLobby()">🏠 返回大廳</button>
+          <button data-tut="btn-back-lobby" class="primary sm" onclick="goLobby()">🏠 返回大廳</button>
           <span style="font-size:1.2rem;">⛩️</span>
           <h1>下北澤・淺草寺</h1>
-          <span class="beta-badge">測試版 v0.6</span>
+          <span class="beta-badge">測試版 v0.7</span>
         </div>
         <div class="brand-meta" id="calendarMeta"></div>
         <div class="status-pills" id="statusPills"></div>
@@ -831,6 +883,8 @@
 <div id="modalRoot"></div>
 <div id="gachaCinemaRoot"></div>
 <div id="worshipOverlayRoot"></div>
+<div id="spotlightTutRoot"></div>
+<div id="stepToastRoot"></div>
 <div id="sysLoadingRoot"></div>
 <div id="bootLoadingRoot"></div>
 
@@ -850,19 +904,29 @@
   }
 })();
 
-// ==================== CHANGELOG DATA ====================
+// ==================== VERSION & CHANGELOG DATA ====================
+const GAME_VERSION = 'v0.7';
 const CHANGELOG = [
   {
-    ver: 'v0.6', date: '2027-01-01', tag: '最新',
+    ver: 'v0.7', date: '2027-01-01', tag: '最新',
+    items: [
+      '全新「手把手聚光燈引導教學」：全面取代舊版純文字教學！以全螢幕聚光燈高亮、誤點遮罩、動態手指提示與實操驗證（如大廳進牧場、連擊 PY 獸方塊、點擊招募「?」機率表、戰鬥施放技能與結束回合）引導玩家上手全 13 項系統。',
+      '無盡地獄專屬「🤖 AUTO 自動戰鬥」：僅於無盡地獄模式啟用！支援即時切換 AUTO／手動、1x／2x／4x 倍速、3 種 AI 策略（均衡自動／全力爆發／穩健保命），以及自動連續爬層、目標停層與落敗自動結算獎勵。',
+      '移除「快轉時間」功能：移除大廳、牧場、超市、王道銀行與淺草寺的所有跳時間按鈕，回歸下北澤真實時間與營業時間節奏。',
+      '強制版本更新公告：每次版本更新後開啟遊戲將強制彈出最新更新日誌與修復說明，確保玩家即時掌握改動。',
+      '招募機率權重異常修復：修復 rollWeighted 權重未依分類總和正規化的重大異常，徹底修正冷藏咖哩 ×100（還原為 0.1%）、解放種子 ×10（0.3%）、聖水 ×10（2.0%）、盛放的菊花等高數量道具異常高機率噴發問題；同步修正限定角色池單次抽樣與「?」機率表細項對齊文件。',
+      '整合先前五大戰鬥與操作修復：PY 獸首次點擊跳譜修復、我方回合結束敵方不行動修復、新獲得專武可以未突滿同名專武突破並繼承突破次數、禁止連擊頁面放大、勇者黃建國被動「寸止大法師／千恋*万花」疊加與狀態顯示修復。'
+    ]
+  },
+  {
+    ver: 'v0.6', date: '2027-01-01', tag: '',
     items: [
       '大廳介面與動態桌布：全新主大廳畫面，所有功能移至右側功能欄，貨幣與飽食度置頂顯示；背景桌布依遊戲內部時間（黎明／白天／黃昏／夜晚）與氣候即時變換。',
       '個人資料卡與固定找回碼：大廳左上方新增個人資料卡（顯示暱稱、頭像、進度與固定 2 大寫英文字母＋8 位數字找回碼，開啟王道銀行時生成並提示）。',
       'Loading 圖示與轉場：新增自製淺草寺鳥居紋章 Loading 圖示、進入遊戲後的全螢幕載入介面，以及點擊各項系統時的轉場載入介面。',
-      '開場插畫故事與全系統新手教學：新增 4 幕含專屬插畫的開場故事，播放中可輸入遊戲暱稱；首次進入各項系統或支系統皆會自動觸發專屬新手教學。',
-      '多支系統總覽入口：點擊具備多個支系統的設施（征途系統、王道銀行、淺草寺、圖鑑）時，先顯示所有支系統入口按鈕。',
+      '開場插畫故事與多支系統總覽入口：新增 4 幕含專屬插畫的開場故事並可輸入遊戲暱稱；點擊具備多個支系統的設施時，先顯示所有支系統入口按鈕。',
       '征途新玩法「副本」與「無盡地獄」：12 級草並通關 1-1 解鎖副本（身才晶液副本 難度1~10 掉10~600±2~18；菊花副本 難度1~10 掉10~50±2~6）；通過任意副本解鎖無盡地獄無限爬層。',
-      '招募／戰鬥／淺草寺視覺升級：招募機率收納至圓形「?」說明按鈕；戰鬥隱藏傷害倍率公式並新增全魔物專屬立繪；淺草寺新增鳥居寺廟動態場景與草祀祭拜動畫。',
-      '五大修復：修復草飼 PY 獸第一次點擊譜面跳掉異常、修復戰鬥結束我方回合時敵方不行動異常、修復新獲得專武無法以尚未突滿專武突破異常（支援選擇素材並繼承突破數）、禁止連擊放大頁面、修復黃建國被動「寸止大法師／千恋*万花」疊加與視覺實質效果。'
+      '招募／戰鬥／淺草寺視覺升級：招募機率收納至圓形「?」說明按鈕；戰鬥隱藏傷害倍率公式並新增全魔物專屬立繪；淺草寺新增鳥居寺廟動態場景與草祀祭拜動畫。'
     ]
   },
   {
@@ -1294,6 +1358,8 @@ function createDefaultState() {
     clearedStages: [],
     clearedDungeons: [],
     endlessBestFloor: 0,
+    endlessAuto: { enabled: false, speed: 2, strategy: 'balanced', autoNextFloor: true, stopAtFloor: 0 },
+    lastSeenVersion: '',
     claimedAch: [],
     tutorialsSeen: {},
     pity: { stdHero: 0, limHero: 0, stdWep: 0, stdWepPickUsed: false, limWep: 0, limWepUsed: false },
@@ -1323,6 +1389,7 @@ function loadState() {
         pity: Object.assign(def.pity, p.pity || {}),
         bank: Object.assign(def.bank, p.bank || {}),
         stats: Object.assign(def.stats, p.stats || {}),
+        endlessAuto: Object.assign(def.endlessAuto, p.endlessAuto || {}),
         tutorialsSeen: Object.assign({}, p.tutorialsSeen || {})
       });
       // Always start session in Lobby for clean entry experience
@@ -1376,17 +1443,6 @@ function rollDailyWeatherIfNeeded() {
     }
     state.lastWeatherDay = cal.elapsedDays;
   }
-}
-
-function fastForwardToNextOpen() {
-  const cal = getCalendarInfo(state.gameMins);
-  const minsInDay = state.gameMins % 1440;
-  // Jump to 09:00 (same day if <9:00, next day if >=9:00)
-  const target = 9 * 60;
-  const delta = minsInDay < target ? (target - minsInDay) : (1440 - minsInDay + target);
-  state.gameMins += delta;
-  rollDailyWeatherIfNeeded();
-  saveState(); renderHUD(); renderMain();
 }
 
 function grantHero(name) {
@@ -1646,146 +1702,287 @@ function runBootLoading(onComplete) {
   }, 860);
 }
 
-// ==================== PER-FEATURE NEWBIE TUTORIALS ====================
+// ==================== HAND-HOLDING SPOTLIGHT TUTORIAL ENGINE ====================
 const TUTORIAL_GUIDES = {
   lobby: {
-    title: '🏠 新手教學 — 下北澤主大廳',
-    intro: '歡迎來到《下北澤・淺草寺》主大廳！這裡是您統籌所有冒險與日常的據點：',
+    speaker: '⛩️ 淺草導覽員',
     steps: [
-      '上方資訊列即時顯示 🥕蔬菜棒、💎身才晶液、🍖飽食度，以及遊戲內日期、季節與天氣。',
-      '左上方「個人資料卡」顯示您的暱稱、目前進度與專屬固定找回碼（開啟王道銀行後自動生成）。',
-      '右側為所有系統功能入口；背景桌布會隨遊戲內部時間在黎明、白天、黃昏、夜晚之間自動切換！'
+      { target: '[data-tut="top-hud"]', badge: '認識資源', title: '上方資源與飽食度', text: '這裡即時顯示您的 🥕 <b>蔬菜棒</b>、💎 <b>身才晶液</b> 與 🍖 <b>飽食度</b>。本遊戲採真實時間與季節營業節奏（無快轉時間）。', type: 'info' },
+      { target: '[data-tut="profile-card"]', badge: '個人資料', title: '左上方個人資料卡', text: '這裡記錄您的暱稱（隨時可改名）、主線／無盡最高紀錄，以及達成 <b>5 級草</b>開啟王道銀行後自動生成的<b>固定找回碼</b>（2大寫英文＋8數字）。', type: 'info' },
+      { target: '[data-tut="dock-pasture"]', badge: '動手實操', title: '親手前往「🌱 淺草牧場」', text: '右側功能欄是通往各設施的入口！現在請<b>直接點擊亮起的「🌱 淺草牧場」</b>，展開第一場草飼實操！', type: 'action', actionKey: 'enter-pasture', hint: '點擊亮起的「🌱 淺草牧場」按鈕' }
     ]
   },
   pasture: {
-    title: '🌱 新手教學 — 淺草牧場（雷普 PY 獸）',
-    intro: '淺草牧場是賺取 🥕蔬菜棒 與升級牧草等級的核心來源：',
+    speaker: '🌱 牧場教官',
     steps: [
-      '點擊最底下亮起的橘色 PY 磚塊，或按下對應鍵盤按鍵（預設 D / F / J / K）即可擊中並賺取蔬菜棒。',
-      '點擊次數累積後會提升「牧草等級」：2級草解鎖征途、5級草解鎖王道銀行與找回碼、10級草解鎖淺草寺、12級草＋通關1-1解鎖副本！',
-      '飽食度歸零會讓收益減半，記得隨時食用冷藏咖哩或前往淺草超市補充飽食度。'
+      { target: '[data-tut="py-active-tile"]', badge: '音遊實操', title: '雷普 PY 獸實操（連擊 3 次）', text: () => `看見最底排亮起的 <b>PY 獸方塊</b> 了嗎？點擊它（或按鍵盤 <b>${state.keys.map(k => k.toUpperCase()).join('/')}</b>）即可擊中賺取蔬菜棒！目前進度：<b>${spotlightState.actionCount} / 3 次</b>`, type: 'action', actionKey: 'py-hit', needCount: 3, hint: () => `點擊底排亮起的 PY 獸方塊（${spotlightState.actionCount}/3）` },
+      { target: '[data-tut="pasture-grass-prog"]', badge: '牧草升級', title: '累積擊中次數升級草', text: '每次擊中 PY 獸都會推進牧草進度條；飽食度歸零會使收益減半，記得隨時食用冷藏咖哩或前往淺草超市補飽！', type: 'info' },
+      { target: '[data-tut="pasture-milestones"]', badge: '解鎖路線', title: '設施解鎖里程碑', text: '<b>2級草</b>解鎖征途與免費自選勇者、<b>5級草</b>解鎖王道銀行與找回碼、<b>10級草</b>解鎖淺草寺、<b>12級草＋通關1-1</b>解鎖高收益副本！', type: 'finish' }
     ]
   },
   market: {
-    title: '🛒 新手教學 — 淺草超市',
-    intro: '在淺草超市（會員制餐廳）購買料理以維持飽食度並觸發特殊增益：',
+    speaker: '🛒 超市店長',
     steps: [
-      '季節會影響料理的飽食恢復率（春季 100%、冬季 20%）；週四特賣日全品項半價！',
-      '超市與銀行於遊戲內 16:00～24:00 休息，可使用「跳至 09:00」快速推進至營業時間。',
-      '迎賓飲料（昏睡紅茶）與牛奶布丁為限量珍品，前者需前往王道銀行倉庫飲用！'
+      { target: '[data-tut="market-header"]', badge: '物價與季節', title: '季節恢復率與週四特賣', text: '料理的飽食恢復率會隨四季變化（春 100%～冬 20%），每逢遊戲內<b>週四特賣日全品項半價</b>！', type: 'info' },
+      { target: '[data-tut="market-grid"]', badge: '會員制餐廳', title: '選擇料理維持飽食度', text: '商品依草等級動態調價；限量的「昏睡紅茶」購買後請到王道銀行倉庫飲用，「牛奶布丁」更可用於合成終末兵器！', type: 'finish' }
     ]
   },
   journey: {
-    title: '⚔️ 新手教學 — 征途系統總覽',
-    intro: '征途系統包含 5 大支系統，點擊各支系統按鈕即可進入對應玩法：',
+    speaker: '⚔️ 征途教官',
     steps: [
-      '剛解鎖征途時別忘了領取頂部的「🙏 免費自選普池祈禱」，立刻帶走 1 位強力勇者開荒！',
-      '依序在「征途招募」抽角色／專武、「征途訓練」強化能力，再前往「征途之路」挑戰主線關卡。',
-      '達成 12 級草且通過主線 1-1 後將開啟「🌀 副本」，通過任意副本後更可挑戰「🔥 無盡地獄」！'
+      { target: '[data-tut="journey-hub"]', badge: '多支系統', title: '征途 5 大支系統總覽', text: '征途系統收錄<b>招募、訓練、主線、副本與無盡地獄</b>。剛解鎖時別忘領取上方「🙏 免費自選普池祈禱」，再依序招募培育勇者！', type: 'finish' }
     ]
   },
   gacha: {
-    title: '🎰 新手教學 — 征途招募與商店',
-    intro: '使用 🥕蔬菜棒 招募勇者、使用 💎身才晶液 抽取強力專武：',
+    speaker: '🎰 招募導覽員',
     steps: [
-      '每次招募都會啟動「🦖 インムザウルス発掘作戦」恐龍抽獎演出，可點擊畫面加速或按右上角跳過。',
-      '點擊每個卡池右上角的圓形「？」按鈕，即可查看該獎池的詳細機率與大小保底規則。',
-      '抽到的「吃不完的懲罰」可在下方招募商店兌換咖哩、聖水、種子與角色卷！'
+      { target: '[data-tut="gacha-q-btn"]', badge: '動手實操', title: '點擊圓形「?」查閱完整機率', text: '各獎池的詳細基礎機率、各數量道具權重與大小保底規則都收納在圓形 <b>?</b> 按鈕中。請<b>點擊亮起的「?」按鈕</b>查看！', type: 'action', actionKey: 'open-gacha-rate', hint: '點擊亮起的圓形「?」按鈕' },
+      { target: '[data-tut="gacha-shop"]', badge: '保底兌換', title: '懲罰兌換商店與抽獎卷', text: '招募獲得的「吃不完的懲罰」可在這裡直接兌換咖哩、聖水、解放種子與角色卷！', type: 'finish' }
     ]
   },
   train: {
-    title: '💪 新手教學 — 征途訓練與專武鍛造',
-    intro: '在這裡全方位培育您的勇者與專屬武器：',
+    speaker: '💪 訓練教官',
     steps: [
-      '消耗蔬菜棒提升 5 項基礎能力，並可用「解放種子」突破等級上限（每位角色最多 6 顆）。',
-      '使用「聖水」升級 S1／S2／S3 技能，重複抽到的命魂可解放強大命座效果。',
-      '專武可用「盛放的菊花」強化至 +15；同名專武突破支援選擇任意尚未突滿的同名武器並繼承突破數！'
+      { target: '[data-tut="train-stats"]', badge: '勇者養成', title: '能力升級與解放種子突破', text: '消耗蔬菜棒提升 5 項基礎數值，使用「解放種子」可突破上限（每位勇者最多 6 顆），並用「聖水」升級技能與解放命座。', type: 'info' },
+      { target: '[data-tut="train-weapons"]', badge: '專武系統', title: '專武強化與同名突破', text: '使用「盛放的菊花」將專武強化至 +15；點擊「同名突破」可自由選擇任意尚未突滿（&lt;5）的同名專武作為素材並繼承其突破數！', type: 'finish' }
     ]
   },
   battle: {
-    title: '⚔️ 新手教學 — 征途之路（回合制戰鬥）',
-    intro: '編成最多 3 位勇者出戰，擊潰所有波次的惡臭魔物：',
+    speaker: '⚔️ 戰鬥教官',
     steps: [
-      '點擊上方敵人卡片切換鎖定目標，點擊下方勇者卡片展開專屬技能面板。',
-      '每位勇者的 S1 每回合限施放一次，S3 施放後進入冷卻；結束我方回合時，場上未暈眩的敵人將發動反擊！',
-      '留意全隊共用的「惡臭值」進度條：達 5 時非免疫角色能力減半，達 10 將立即戰敗。'
+      { target: '[data-tut="battle-team"]', badge: '編組隊伍', title: '挑選最多 3 位出戰勇者', text: '點擊勇者按鈕即可編入出戰陣容（最多 3 人）。進入戰鬥後點擊勇者展開技能面板，S1 每回合限施放一次！', type: 'info' },
+      { target: '[data-tut="battle-stages"]', badge: '主線征途', title: '挑戰主線關卡（1-1～6-5）', text: '結束我方回合時未暈眩的魔物會立即反擊並累積全隊惡臭值（達 5 能力減半、達 10 失敗）。通關 1-1 並達 12 級草即可開啟副本！', type: 'finish' }
     ]
   },
   dungeon: {
-    title: '🌀 新手教學 — 征途副本（晶液＆菊花）',
-    intro: '恭喜達成 12 級草並通過 1-1，正式開啟高收益資源副本！',
+    speaker: '🌀 副本教官',
     steps: [
-      '「💎 身才晶液副本」提供難度 1～10，通關穩定掉落 10～600 顆身才晶液（附帶 ±2～±18 隨機浮動）。',
-      '「🌼 菊花副本」提供難度 1～10，通關穩定掉落 10～50 朵盛放的菊花（附帶 ±2～±6 隨機浮動）。',
-      '首次通過任意一個副本後，立即解鎖終極挑戰「🔥 無盡地獄」！'
+      { target: '[data-tut="dungeon-switch"]', badge: '雙資源副本', title: '切換身才晶液／菊花副本', text: '「💎 身才晶液副本」掉落 10～600（±2～±18）；「🌼 菊花副本」掉落 10～50（±2～±6），專供抽專武與鍛造強化！', type: 'info' },
+      { target: '[data-tut="dungeon-grid"]', badge: '難度 1～10', title: '通關任意難度解鎖無盡地獄', text: '選擇適合您戰力的難度出擊；只要首次通過任意一個副本，就能立刻開啟「🔥 無盡地獄」與專屬 AUTO 自動戰鬥！', type: 'finish' }
     ]
   },
   endless: {
-    title: '🔥 新手教學 — 無盡地獄',
-    intro: '已解鎖無盡地獄！測試您的終極隊伍能挺進第幾層：',
+    speaker: '🔥 煉獄教官',
     steps: [
-      '無盡地獄沒有層數上限，每層魔物數值會持續攀升，每 5 層更會出現強化首領！',
-      '每通關一層都會累積豐厚的蔬菜棒、身才晶液與盛放的菊花獎勵，並紀錄您的歷史最高層數。',
-      '每層通關後可自由選擇「繼續深入下一層」或「見好就收領取累積獎勵」。'
+      { target: '[data-tut="endless-banner"]', badge: '無限爬層', title: '無盡地獄與專屬 AUTO 自動戰鬥', text: '每深入一層獎勵全面飆升，每 5 層更會遭遇強化首領！本模式專屬支援 <b>🤖 AUTO 自動戰鬥、1x/2x/4x 倍速、AI 策略與自動連續爬層</b>！', type: 'info' },
+      { target: '[data-tut="endless-auto-setup"]', badge: 'AUTO 預設', title: '先設定 AUTO 策略再踏入煉獄', text: '您可以在這裡預先開啟 AUTO、選擇策略（均衡／爆發／保命）與目標停層，戰鬥途中也能隨時一鍵切換手動接管！', type: 'finish' }
     ]
   },
   bank: {
-    title: '🏦 新手教學 — 王道銀行',
-    intro: '王道銀行掌管您的資產保管、OP 技能節點與進階合成倉庫：',
+    speaker: '🏦 銀行行長',
     steps: [
-      '開啟王道銀行後系統已為您綁定專屬「2大寫英文＋8位數字」固定找回碼，隨時可查看複製。',
-      '在「技能節點與匯兌」可將身才晶液兌換為蔬菜棒、減緩飢餓速度並逐層解鎖 OP 系統。',
-      '在「倉庫與合成」可飲用昏睡紅茶，解鎖第一／第四節點後更可合成種子、聖水與終末兵器！'
+      { target: '[data-tut="bank-vault"]', badge: '存檔金庫', title: '專屬固定找回碼已生效', text: '系統已為您綁定「2 個大寫英文＋8 個數字」專屬固定找回碼，隨時可點擊查看或複製（並提供跨裝置 S2 備份碼）。', type: 'info' },
+      { target: '[data-tut="bank-hub"]', badge: '兩大櫃檯', title: 'OP 技能節點與進階合成', text: '在「技能節點與匯兌」可將晶液換蔬菜棒並解鎖 5 大 OP 節點；「倉庫與合成」則能飲用昏睡紅茶與合成終末兵器！', type: 'finish' }
     ]
   },
   temple: {
-    title: '⛩️ 新手教學 — 淺草寺',
-    intro: '踏入朱紅鳥居與莊嚴本殿，向草神獻上蔬菜棒獲得強力祝福：',
+    speaker: '⛩️ 淺草巫女',
     steps: [
-      '「草祀神明」可祭拜風狂草（擊中×2）、衣直草（收益×1.2）與青青草（超市 67 折）。',
-      '注意淺草寺於遊戲內 01:00～08:59 休息，其餘時段皆可隨時參拜！',
-      '「祈禱聖壇」提供帳號限一次的免費自選普池勇者祈禱。'
+      { target: '[data-tut="temple-backdrop"]', badge: '淺草參拜', title: '朱紅鳥居與祈福鐘鳴', text: '淺草寺於遊戲內 09:00～00:59 開放參拜，背景鳥居與本殿會隨時間呈現不同光影！', type: 'info' },
+      { target: '[data-tut="temple-hub"]', badge: '草祀與祈禱', title: '草祀神明獲得強力祝福', text: '進入「🌿 草祀神明」獻上蔬菜棒可觸發全螢幕草祀動畫與雙倍擊中／增益祝福；「🙏 祈禱聖壇」提供免費自選普池勇者。', type: 'finish' }
     ]
   },
   codex: {
-    title: '📖 新手教學 — 下北澤圖鑑',
-    intro: '完整收錄《下北澤・淺草寺》的所有物品與魔物檔案：',
+    speaker: '📖 圖鑑館長',
     steps: [
-      '「🎒 物品圖鑑」逐字收錄《物品編》所有物品原文說明與目前持有數量。',
-      '「👾 怪物圖鑑」展示所有小怪、首領與專屬魔物立繪檔案。'
+      { target: '[data-tut="codex-hub"]', badge: '雙檔案室', title: '物品編原文與魔物立繪', text: '「🎒 物品圖鑑」完整收錄《物品編》原文與持有數；「👾 怪物圖鑑」則展示全數小怪、主線首領與副本／無盡魔物專屬立繪！', type: 'finish' }
     ]
   },
   ach: {
-    title: '🏆 新手教學 — 成就系統',
-    intro: '完成各項里程碑即可領取大量蔬菜棒、身才晶液與稀有抽獎卷：',
+    speaker: '🏆 成就評審',
     steps: [
-      '同系列多階段成就皆已收合為單列進度條，達標後會以金色高亮顯示。',
-      '點擊單列「領取獎勵」會自動推進至下一階段，也可直接點擊右上角「一鍵領取全部」！'
+      { target: '[data-tut="ach-header"]', badge: '進度條收合', title: '同系列階段收合與一鍵領取', text: '全 62 項成就已收合為 16 條直覺進度列！達標階段會亮起金色按鈕，點擊右上「✨ 一鍵領取全部」即可快速收下所有獎勵！', type: 'finish' }
     ]
   }
 };
 
+let spotlightState = { active: false, key: null, idx: 0, actionCount: 0, toastTimer: null };
+
+function showStepToast(msg) {
+  const root = document.getElementById('stepToastRoot');
+  if (!root) return;
+  root.innerHTML = `<div class="spot-toast">${msg}</div>`;
+  if (spotlightState.toastTimer) clearTimeout(spotlightState.toastTimer);
+  spotlightState.toastTimer = setTimeout(() => { root.innerHTML = ''; }, 1650);
+}
+
+function playTutorialChime(done = false) {
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const notes = done ? [523.25, 659.25, 783.99, 1046.5] : [440, 587.33];
+  notes.forEach((f, i) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(f, now + i * 0.06);
+    g.gain.setValueAtTime(0.11, now + i * 0.06);
+    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.22);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.24);
+  });
+}
+
 function openTutorialModal(key) {
-  const g = TUTORIAL_GUIDES[key];
-  if (!g) return;
+  const guide = TUTORIAL_GUIDES[key];
+  if (!guide || !guide.steps || guide.steps.length === 0) return;
   if (!state.tutorialsSeen) state.tutorialsSeen = {};
   state.tutorialsSeen[key] = true;
   saveState();
-  showModal(g.title, `
-    <p style="margin-top:0; font-weight:700; color:var(--navy);">${g.intro}</p>
-    <div style="margin:14px 0;">
-      ${g.steps.map((st, idx) => `<div class="tut-step-box"><div class="tut-num">${idx + 1}</div><div style="font-size:0.86rem; line-height:1.6;">${st}</div></div>`).join('')}
-    </div>
-    <button class="primary" style="width:100%; height:42px;" onclick="closeModal()">✅ 我瞭解了，開始探索！</button>
-  `);
+  spotlightState = { active: true, key, idx: 0, actionCount: 0, toastTimer: spotlightState.toastTimer };
+  renderSpotlightOverlay();
 }
+
 function maybeShowTutorial(key) {
   if (!TUTORIAL_GUIDES[key]) return;
   if (!state.tutorialsSeen) state.tutorialsSeen = {};
   if (state.tutorialsSeen[key]) return;
-  // Do not clobber an active higher-priority modal (such as first-time bank recovery code popup or opening story)
   if (document.getElementById('modalRoot').innerHTML.trim() !== '') return;
+  if (spotlightState.active) return;
   openTutorialModal(key);
+}
+
+function closeSpotlightTutorial(markToast = false) {
+  spotlightState.active = false;
+  spotlightState.key = null;
+  spotlightState.idx = 0;
+  spotlightState.actionCount = 0;
+  const root = document.getElementById('spotlightTutRoot');
+  if (root) root.innerHTML = '';
+  if (markToast) showStepToast('🎉 手把手教學完成！');
+}
+
+function advanceSpotlight() {
+  if (!spotlightState.active) return;
+  const guide = TUTORIAL_GUIDES[spotlightState.key];
+  if (!guide) { closeSpotlightTutorial(false); return; }
+  const isLast = spotlightState.idx >= guide.steps.length - 1;
+  playTutorialChime(isLast);
+  if (isLast) {
+    closeSpotlightTutorial(true);
+    return;
+  }
+  spotlightState.idx += 1;
+  spotlightState.actionCount = 0;
+  renderSpotlightOverlay();
+}
+
+function notifySpotlightAction(actionKey) {
+  if (!spotlightState.active) return false;
+  const guide = TUTORIAL_GUIDES[spotlightState.key];
+  const step = guide && guide.steps[spotlightState.idx];
+  if (!step || step.type !== 'action' || step.actionKey !== actionKey) return false;
+  const need = step.needCount || 1;
+  spotlightState.actionCount += 1;
+  if (spotlightState.actionCount >= need) {
+    playTutorialChime(true);
+    if (actionKey === 'enter-pasture') {
+      closeSpotlightTutorial(false);
+      showStepToast('✨ 已進入淺草牧場！開始草飼實操！');
+      return true;
+    }
+    if (actionKey === 'py-hit') showStepToast('🎉 連擊 3 次完成！做得好！');
+    if (actionKey === 'open-gacha-rate') showStepToast('✅ 已開啟完整機率表！');
+    if (spotlightState.idx >= guide.steps.length - 1) {
+      closeSpotlightTutorial(true);
+    } else {
+      spotlightState.idx += 1;
+      spotlightState.actionCount = 0;
+      setTimeout(renderSpotlightOverlay, 80);
+    }
+    return true;
+  } else {
+    setTimeout(renderSpotlightOverlay, 30);
+    return true;
+  }
+}
+
+function renderSpotlightOverlay() {
+  const root = document.getElementById('spotlightTutRoot');
+  if (!root) return;
+  if (!spotlightState.active) { root.innerHTML = ''; return; }
+  const guide = TUTORIAL_GUIDES[spotlightState.key];
+  const step = guide && guide.steps[spotlightState.idx];
+  if (!step) { closeSpotlightTutorial(false); return; }
+
+  const targetEl = (typeof document !== 'undefined' && document.querySelector) ? document.querySelector(step.target) : null;
+  const vw = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : 1024;
+  const vh = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : 720;
+
+  let hasBox = false, x = 0, y = 0, w = 0, h = 0;
+  if (targetEl && targetEl.getBoundingClientRect) {
+    const r = targetEl.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      hasBox = true;
+      const pad = 6;
+      x = Math.max(4, r.left - pad);
+      y = Math.max(4, r.top - pad);
+      w = Math.min(vw - x - 4, r.width + pad * 2);
+      h = Math.min(vh - y - 4, r.height + pad * 2);
+    }
+  }
+
+  const totalSteps = guide.steps.length;
+  const pct = Math.round(((spotlightState.idx + 1) / totalSteps) * 100);
+  const bodyText = typeof step.text === 'function' ? step.text() : step.text;
+  const hintText = typeof step.hint === 'function' ? step.hint() : (step.hint || '');
+
+  // If action step's target isn't visible on screen (e.g. player already clicked away), allow clicking Next safely
+  const isActionEnforced = step.type === 'action' && hasBox;
+
+  const blockersHtml = hasBox ? `
+    <div class="spot-blocker" style="left:0; top:0; width:100vw; height:${y}px;"></div>
+    <div class="spot-blocker" style="left:0; top:${y + h}px; width:100vw; height:${Math.max(0, vh - (y + h))}px;"></div>
+    <div class="spot-blocker" style="left:0; top:${y}px; width:${x}px; height:${h}px;"></div>
+    <div class="spot-blocker" style="left:${x + w}px; top:${y}px; width:${Math.max(0, vw - (x + w))}px; height:${h}px;"></div>
+    <div class="spot-ring" style="left:${x}px; top:${y}px; width:${w}px; height:${h}px;"></div>
+    <div class="spot-finger" style="left:${x + w / 2}px; top:${y + h + 46 < vh ? (y + h + 6) : Math.max(6, y - 34)}px;">${y + h + 46 < vh ? '👆' : '👇'}</div>
+  ` : `<div class="spot-blocker" style="inset:0;"></div>`;
+
+  // Smart coach placement so it never covers highlighted target
+  const cW = Math.min(390, vw - 24);
+  const cH = 195;
+  let cLeft = Math.max(12, Math.min(vw - cW - 12, hasBox ? (x + w / 2 - cW / 2) : (vw - cW) / 2));
+  let cTop = Math.max(12, (vh - cH) / 2);
+  if (hasBox) {
+    if (vh - (y + h) >= cH + 54) cTop = y + h + 44;
+    else if (y >= cH + 54) cTop = y - cH - 44;
+    else {
+      cTop = Math.max(16, Math.min(vh - cH - 16, y));
+      if (x > vw / 2) cLeft = Math.max(12, x - cW - 18);
+      else cLeft = Math.min(vw - cW - 12, x + w + 18);
+    }
+  }
+
+  root.innerHTML = `
+    <div class="spot-layer">
+      ${blockersHtml}
+      <div class="spot-coach" style="left:${cLeft}px; top:${cTop}px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-size:0.78rem; font-weight:900; color:#fde68a;">${guide.speaker}</span>
+            <span style="padding:2px 8px; border-radius:999px; font-size:0.68rem; font-weight:800; background:rgba(245,158,11,0.22); color:#fef08a; border:1px solid rgba(251,191,36,0.45);">${step.badge}</span>
+          </div>
+          <span style="font-size:0.72rem; font-family:monospace; color:#94a3b8;">${spotlightState.idx + 1} / ${totalSteps}</span>
+        </div>
+        <div style="width:100%; height:5px; border-radius:999px; background:#1e293b; overflow:hidden; margin-bottom:10px;">
+          <div style="height:100%; width:${pct}%; background:#f59e0b; transition:width 0.2s;"></div>
+        </div>
+        <div style="font-weight:900; font-size:0.96rem; color:#ffffff; margin-bottom:4px;">${step.title}</div>
+        <div style="font-size:0.82rem; color:#cbd5e1; line-height:1.6;">${bodyText}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.12);">
+          <button onclick="closeSpotlightTutorial(false)" style="background:transparent; border:none; color:#94a3b8; font-size:0.75rem; padding:2px 4px;">跳過本段教學</button>
+          ${isActionEnforced
+            ? `<span style="font-size:0.78rem; font-weight:900; color:#fde047;">👉 ${hintText}</span>`
+            : `<button class="amber sm" style="padding:7px 14px;" onclick="advanceSpotlight()">${step.type === 'finish' ? '🎉 完成教學！' : '下一步 →'}</button>`}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('resize', () => { if (spotlightState.active) renderSpotlightOverlay(); });
+  window.addEventListener('scroll', () => { if (spotlightState.active) renderSpotlightOverlay(); }, true);
 }
 
 // ==================== PIANO TILES (淺草牧場 — 修復首次點擊跳譜異常) ====================
@@ -1853,6 +2050,7 @@ function tapTileColumn(col) {
     const need = 10 + state.grassLevel * 5;
     if (state.grassHits >= need) { state.grassHits -= need; state.grassLevel += 1; }
     saveState(); renderHUD(); renderNav(); renderMain();
+    notifySpotlightAction('py-hit');
     // 找回碼在開啟王道銀行（達成 5 級草）時才生成並跳出提示
     if (prevLv < 5 && state.grassLevel >= 5 && !state.recoveryCodeUnlocked) {
       if (tilesGame.mode === 'timed' && tilesGame.active) {
@@ -2118,7 +2316,7 @@ function renderLobby(root) {
 
       <!-- 大廳上方：貨幣、飽食度與快捷功能 -->
       <div class="lobby-top-bar">
-        <div class="lobby-top-currencies">
+        <div data-tut="top-hud" class="lobby-top-currencies">
           <div class="hud-pill veggie">🥕 <span id="lbVeggies">${state.veggies.toLocaleString()}</span></div>
           <div class="hud-pill crystal">💎 <span id="lbCrystal">${state.items['身才晶液']}</span></div>
           <div class="hud-pill satiety ${state.satiety < 30 ? 'low' : ''}">🍖 <span id="lbSatiety">${state.satiety.toFixed(1)}%</span></div>
@@ -2126,7 +2324,6 @@ function renderLobby(root) {
           ${state.satiety <= 0 ? '<span class="mini-pill red">⚠️ 飢餓中</span>' : ''}
         </div>
         <div class="lobby-top-actions">
-          <button class="btn-glass" onclick="fastForwardToNextOpen()">⏩ 跳至 09:00</button>
           <button class="btn-glass" onclick="openTutorialModal('lobby')">❔ 大廳教學</button>
           <button class="btn-glass" onclick="openChangelogModal()">📋 更新日誌</button>
           <button class="btn-glass" onclick="openOpeningStory(true)">📖 故事檔案</button>
@@ -2136,7 +2333,7 @@ function renderLobby(root) {
 
       <div class="lobby-body">
         <!-- 大廳左上方：個人資料卡 -->
-        <div class="profile-card">
+        <div data-tut="profile-card" class="profile-card">
           <div class="profile-head">
             <div class="profile-avatar">${getPlayerAvatar()}</div>
             <div style="min-width:0; flex:1;">
@@ -2144,7 +2341,7 @@ function renderLobby(root) {
                 <span class="profile-name">${escapeHtml(state.playerName || '下北澤ホモ')}</span>
                 <button class="sm" style="padding:2px 7px; font-size:0.7rem; background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.22);" onclick="openEditNameModal()">✏️ 改名</button>
               </div>
-              <div style="font-size:0.77rem; color:#fde68a; font-weight:700; margin-top:3px;">🌱 ${state.grassLevel} 級草牧主 ｜ 下北澤・淺草寺 v0.6</div>
+              <div style="font-size:0.77rem; color:#fde68a; font-weight:700; margin-top:3px;">🌱 ${state.grassLevel} 級草牧主 ｜ 下北澤・淺草寺 ${GAME_VERSION}</div>
             </div>
           </div>
 
@@ -2178,14 +2375,14 @@ function renderLobby(root) {
         </div>
 
         <!-- 大廳右側：所有功能按鈕 -->
-        <div class="lobby-dock">
+        <div data-tut="lobby-dock" class="lobby-dock">
           <div class="lobby-dock-title">
             <span>🧭 下北澤設施導覽</span>
             <span>${cal.templeClosed ? '⛩️寺休' : cal.marketBankClosed ? '🛒🏦休' : '🟢全營業'}</span>
           </div>
           ${tabs.map(t => {
             const locked = state.grassLevel < t.req;
-            return `<button class="lobby-nav-btn ${t.primary ? 'primary-dock' : ''}" ${locked ? 'disabled' : ''} onclick="switchTab('${t.id}')">
+            return `<button data-tut="dock-${t.id}" class="lobby-nav-btn ${t.primary ? 'primary-dock' : ''}" ${locked ? 'disabled' : ''} onclick="switchTab('${t.id}')">
               <div class="lobby-nav-left">
                 <span class="lobby-nav-icon">${t.icon}</span>
                 <div>
@@ -2259,6 +2456,9 @@ function goLobby(skipLoading = false) {
 }
 
 function switchTab(id, skipLoading = false) {
+  if (typeof stopEndlessAutoTimers === 'function') stopEndlessAutoTimers();
+  if (id === 'pasture') notifySpotlightAction('enter-pasture');
+  else if (spotlightState.active) closeSpotlightTutorial(false);
   if (tilesGame.timerId) { clearInterval(tilesGame.timerId); tilesGame.timerId = null; }
   tilesGame.active = false;
   const metaMap = {
@@ -2292,6 +2492,8 @@ function switchTab(id, skipLoading = false) {
 }
 
 function enterSubSystem(sys, sub, label, icon) {
+  if (typeof stopEndlessAutoTimers === 'function') stopEndlessAutoTimers();
+  if (spotlightState.active) closeSpotlightTutorial(false);
   showSystemLoading(label, icon, () => {
     if (sys === 'journey') state.journeySubtab = sub;
     if (sys === 'bank') state.bankSubtab = sub;
@@ -2343,7 +2545,7 @@ function renderPasture(root) {
               <div class="tile-row ${rIdx === 4 ? 'bottom-row' : ''}">
                 ${[0, 1, 2, 3].map(cIdx => {
                   const isTarget = cIdx === targetCol, isWrong = rIdx === 4 && tilesGame.wrongCell === cIdx;
-                  return `<div class="tile-cell ${isTarget ? 'target' : ''} ${isWrong ? 'wrong-flash' : ''}"
+                  return `<div ${rIdx === 4 && isTarget ? 'data-tut="py-active-tile"' : ''} class="tile-cell ${isTarget ? 'target' : ''} ${isWrong ? 'wrong-flash' : ''}"
                     onpointerdown="${rIdx === 4 ? `event.preventDefault();tapTileColumn(${cIdx})` : ''}">
                     ${isTarget ? `<div class="py-txt">PY</div><div class="py-sub">${rIdx === 4 ? '點擊/按鍵' : 'PY獸'}</div>` : ''}
                   </div>`;
@@ -2366,7 +2568,7 @@ function renderPasture(root) {
           <span>${state.grassLevel} 級草進度</span>
           <span class="muted">${state.grassHits} / ${need}</span>
         </div>
-        <div class="prog-wrap"><div class="prog-fill" style="width:${pct}%"></div></div>
+        <div data-tut="pasture-grass-prog" class="prog-wrap"><div class="prog-fill" style="width:${pct}%"></div></div>
         <div class="muted" style="margin-top:8px; display:flex; justify-content:space-between;">
           <span>目前每次擊中：<b>+${getPerHitVeggies()} 蔬菜棒</b></span>
           <span>本次累計：🥕 ${tilesGame.sessionEarned.toLocaleString()}</span>
@@ -2377,7 +2579,7 @@ function renderPasture(root) {
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <h2 style="margin:0;">🌤️ 季節、氣候與營業時段</h2>
-            <button class="sm" onclick="fastForwardToNextOpen()">⏩ 跳至 09:00</button>
+            <span class="mini-pill slate">⏰ ${cal.hh}:${cal.mm}</span>
           </div>
           <div class="card-box" style="margin-top:10px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
@@ -2392,7 +2594,7 @@ function renderPasture(root) {
           </div>
         </div>
 
-        <div class="card">
+        <div data-tut="pasture-milestones" class="card">
           <h2>📊 牧場增強效果與解鎖進度</h2>
           <div class="mini-stat-grid">
             <div class="mini-stat amber"><div class="label">牧草等級加成</div><div class="val">+${vegBonus}%</div></div>
@@ -2464,14 +2666,16 @@ function renderMarket(root) {
     }
   ];
   root.innerHTML = `
-    ${cal.marketBankClosed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（16:00~24:00 淺草超市不營運）</span><button class="primary sm" onclick="fastForwardToNextOpen()">⏩ 等到明日 09:00 開店</button></div>` : ''}
+    ${cal.marketBankClosed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（16:00~24:00 淺草超市休息中，請等待 09:00 營業或先前往牧場／征途）</span></div>` : ''}
     <div class="card">
-      <h2>🛒 淺草超市 aka 會員制餐廳</h2>
-      <p class="muted">
-        目前物價倍率：<b>×${n}</b> ｜ 本季飽食恢復率：<b>${Math.round(cal.season.satRec * 100)}%</b>
-        ${bestDiscount === 0.5 ? ' ｜ <span style="color:var(--amber-text); font-weight:700;">🎉 週四特惠半價生效中！(套用最高折扣)</span>' : bestDiscount === 0.67 ? ' ｜ <span style="color:var(--green-text); font-weight:700;">青青草 67折生效中！</span>' : ''}
-      </p>
-      <div class="grid-3" style="margin-top:16px;">
+      <div data-tut="market-header">
+        <h2>🛒 淺草超市 aka 會員制餐廳</h2>
+        <p class="muted">
+          目前物價倍率：<b>×${n}</b> ｜ 本季飽食恢復率：<b>${Math.round(cal.season.satRec * 100)}%</b>
+          ${bestDiscount === 0.5 ? ' ｜ <span style="color:var(--amber-text); font-weight:700;">🎉 週四特惠半價生效中！(套用最高折扣)</span>' : bestDiscount === 0.67 ? ' ｜ <span style="color:var(--green-text); font-weight:700;">青青草 67折生效中！</span>' : ''}
+        </p>
+      </div>
+      <div data-tut="market-grid" class="grid-3" style="margin-top:16px;">
         ${items.map(it => {
           const price = Math.ceil((it.scales ? it.basePrice * n : it.basePrice) * bestDiscount);
           const cdLeft = Math.max(0, Math.ceil(((state.cooldowns[it.id] || 0) - now) / 1000));
@@ -2597,7 +2801,7 @@ function renderJourney(root) {
   if (!state.journeySubtab || state.journeySubtab === 'hub') {
     root.innerHTML = `
       ${freePrayBanner}
-      <div class="card">
+      <div data-tut="journey-hub" class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
             <h2 style="margin:0;">⚔️ 征途系統 — 選擇支系統</h2>
@@ -2660,12 +2864,12 @@ function renderDungeons(body) {
           ${owned.map(n => { const inT = state.team.includes(n); return `<button class="sm ${inT ? 'primary' : ''}" onclick="toggleTeam('${n}')">${HERO_TEMPLATES[n].avatar} ${n} ${inT ? '✓' : ''}</button>`; }).join('')}
         </div>
       ` : ''}
-      <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+      <div data-tut="dungeon-switch" style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
         <button class="${selectedDungeonKey === 'crystal' ? 'purple' : ''}" onclick="selectedDungeonKey='crystal'; renderMain();">💎 身才晶液副本（掉 10～600）</button>
         <button class="${selectedDungeonKey === 'flower' ? 'amber' : ''}" onclick="selectedDungeonKey='flower'; renderMain();">🌼 菊花副本（掉 10～50）</button>
       </div>
     </div>
-    <div class="card">
+    <div data-tut="dungeon-grid" class="card">
       <h3>${d.name}</h3>
       <p class="muted" style="margin-top:0;">${d.desc}</p>
       <div class="diff-grid">
@@ -2692,20 +2896,26 @@ function renderDungeons(body) {
   `;
 }
 
+function getEndlessAutoCfg() {
+  if (!state.endlessAuto) state.endlessAuto = { enabled: false, speed: 2, strategy: 'balanced', autoNextFloor: true, stopAtFloor: 0 };
+  return state.endlessAuto;
+}
+
 function renderEndlessHell(body) {
   if (!isEndlessUnlocked()) {
     body.innerHTML = `<div class="card"><h3>🔒 無盡地獄尚未解鎖</h3><p class="muted">請先於「🌀 征途副本」通關任意一個副本（身才晶液或菊花副本皆可）以開啟無盡地獄！</p></div>`;
     return;
   }
   const owned = Object.keys(state.heroes);
+  const cfg = getEndlessAutoCfg();
   body.innerHTML = `
-    <div class="hell-banner">
+    <div data-tut="endless-banner" class="hell-banner">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
         <div>
-          <span class="mini-pill red" style="background:rgba(239,68,68,0.28); color:#fecaca; border-color:#f87171;">ENDLESS HELL・無限深淵</span>
+          <span class="mini-pill red" style="background:rgba(239,68,68,0.28); color:#fecaca; border-color:#f87171;">ENDLESS HELL・無限深淵・支援專屬 AUTO</span>
           <h2 style="margin:8px 0 4px; color:#ffffff; font-size:1.4rem;">🔥 無盡地獄</h2>
           <p style="margin:0; color:#fecaca; font-size:0.86rem; max-width:560px; line-height:1.6;">
-            層數永無止境的惡臭煉獄！每深入一層，魔物戰力與掉落獎勵全面攀升，每 5 層更將迎戰狂暴地獄首領。通關每層皆可選擇繼續挑戰或結算帶走累積戰利品！
+            層數永無止境的惡臭煉獄！每深入一層，魔物戰力與掉落獎勵全面攀升，每 5 層更將迎戰狂暴地獄首領。本模式專屬支援 <b>🤖 AUTO 自動戰鬥、倍速、AI 策略與自動連續爬層</b>！
           </p>
         </div>
         <div style="background:rgba(0,0,0,0.35); border:1px solid rgba(248,113,113,0.45); border-radius:14px; padding:12px 18px; text-align:center;">
@@ -2715,9 +2925,46 @@ function renderEndlessHell(body) {
       </div>
       <div style="margin-top:16px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
         <button class="danger" style="padding:11px 22px; font-size:0.95rem;" onclick="startEndlessBattle(1)">🔥 從第 1 層踏入無盡地獄</button>
-        <button style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);" onclick="openTutorialModal('endless')">❔ 無盡地獄規則</button>
+        <button style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);" onclick="openTutorialModal('endless')">❔ 無盡地獄教學</button>
       </div>
     </div>
+
+    <div data-tut="endless-auto-setup" class="card" style="margin-top:16px; border-color:#f87171;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0;">🤖 無盡地獄專屬 AUTO 自動戰鬥設定</h3>
+          <div class="muted" style="font-size:0.78rem;">僅適用於無盡地獄模式（主線與副本維持手動操作），戰鬥中亦可隨時即時切換！</div>
+        </div>
+        <button class="sm ${cfg.enabled ? 'auto-btn-on' : ''}" onclick="toggleEndlessAuto()">
+          ${cfg.enabled ? '🤖 AUTO：預設開啟' : '🖐️ AUTO：預設關閉'}
+        </button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+        <div style="display:flex; gap:4px; align-items:center;">
+          <span class="muted" style="font-size:0.8rem; font-weight:700;">倍速：</span>
+          ${[1, 2, 4].map(s => `<button class="sm ${cfg.speed === s ? 'amber' : ''}" onclick="setEndlessAutoSpeed(${s})">${s}x</button>`).join('')}
+        </div>
+        <label style="display:flex; align-items:center; gap:6px; font-size:0.8rem; font-weight:700;">
+          <span class="muted">AI 策略：</span>
+          <select onchange="setEndlessAutoStrategy(this.value)" style="padding:5px 8px; border-radius:8px; border:1px solid var(--border-strong); font-weight:700;">
+            <option value="balanced" ${cfg.strategy === 'balanced' ? 'selected' : ''}>🧠 均衡自動（推薦）</option>
+            <option value="burst" ${cfg.strategy === 'burst' ? 'selected' : ''}>💥 全力爆發</option>
+            <option value="safe" ${cfg.strategy === 'safe' ? 'selected' : ''}>🛡️ 穩健保命</option>
+          </select>
+        </label>
+        <label style="display:flex; align-items:center; gap:5px; font-size:0.8rem; font-weight:700; cursor:pointer;">
+          <input type="checkbox" ${cfg.autoNextFloor ? 'checked' : ''} onchange="setEndlessAutoNext(this.checked)" />
+          <span>自動連續爬層</span>
+        </label>
+        <label style="display:flex; align-items:center; gap:6px; font-size:0.8rem; font-weight:700;">
+          <span class="muted">目標停層：</span>
+          <select onchange="setEndlessStopFloor(Number(this.value))" style="padding:5px 8px; border-radius:8px; border:1px solid var(--border-strong); font-weight:700;">
+            ${[0, 5, 10, 20, 50].map(n => `<option value="${n}" ${cfg.stopAtFloor === n ? 'selected' : ''}>${n === 0 ? '無上限' : `第 ${n} 層`}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+    </div>
+
     <div class="card" style="margin-top:16px;">
       <h3>👥 出戰隊伍編成（最多 3 位勇者）</h3>
       ${owned.length === 0 ? `<p class="muted">尚未擁有勇者。</p>` : `
@@ -3016,6 +3263,7 @@ function previewInmusaurusAnim() {
 }
 
 function openGachaRateModal(poolKey) {
+  notifySpotlightAction('open-gacha-rate');
   const lim = getLimitedBannerTiming();
   const limWep = EXCLUSIVE_WEAPONS[lim.hero];
   const sections = {
@@ -3119,7 +3367,7 @@ function renderGacha(body) {
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
           <div style="display:flex; align-items:center; gap:8px;">
             <h3 style="margin:0;">🌟 角色常駐獎池</h3>
-            <button class="info-q-btn" title="查看招募機率說明" aria-label="查看角色常駐機率說明" onclick="openGachaRateModal('stdHero')">?</button>
+            <button data-tut="gacha-q-btn" class="info-q-btn" title="查看招募機率說明" aria-label="查看角色常駐機率說明" onclick="openGachaRateModal('stdHero')">?</button>
           </div>
           <span class="mini-pill slate">保底 ${state.pity.stdHero}/120</span>
         </div>
@@ -3179,7 +3427,7 @@ function renderGacha(body) {
       </div>
     </div>
 
-    <div class="card" style="margin-top:18px;">
+    <div data-tut="gacha-shop" class="card" style="margin-top:18px;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <h3>🏪 招募商店 & 抽獎卷背包</h3>
         <span class="mini-pill amber">🍮 吃不完的懲罰：${state.items['吃不完的懲罰']}</span>
@@ -3387,7 +3635,7 @@ function renderTraining(body) {
     <div style="margin-bottom:14px; display:flex; flex-wrap:wrap; gap:8px;">
       ${owned.map(n => `<button class="pill ${n === selectedTrainHero ? 'primary' : ''}" onclick="selectedTrainHero='${n}'; renderMain();">${HERO_TEMPLATES[n].avatar} ${n}</button>`).join('')}
     </div>
-    <div class="grid-2">
+    <div data-tut="train-stats" class="grid-2">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <h3>${t.avatar} ${t.name} <span class="rarity-badge rb-${t.rarity}">${t.rarity}</span></h3>
@@ -3438,7 +3686,7 @@ function renderTraining(body) {
       </div>
     </div>
 
-    <div class="card" style="margin-top:18px;">
+    <div data-tut="train-weapons" class="card" style="margin-top:18px;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
         <div style="display:flex; align-items:center; gap:8px;">
           <h3 style="margin:0;">🗡️ 專武系統（鍛造・詞條・同名突破）</h3>
@@ -3678,7 +3926,7 @@ function renderBattleView(body) {
     const owned = Object.keys(state.heroes);
     body.innerHTML = `
       <div class="grid-2">
-        <div class="card">
+        <div data-tut="battle-team" class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <h3 style="margin:0;">👥 隊伍編成（最多 3 位勇者）</h3>
             <button class="sm" onclick="openTutorialModal('battle')">❔ 戰鬥教學</button>
@@ -3689,7 +3937,7 @@ function renderBattleView(body) {
             </div>
           `}
         </div>
-        <div class="card">
+        <div data-tut="battle-stages" class="card">
           <h3>🗺️ 主線關卡選擇</h3>
           <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
             ${STAGES.map(st => `<button style="justify-content:space-between;" onclick="startBattle('${st.id}')"><span><b>${st.name}</b> <span class="muted">(${st.waves.length}波)</span></span><span>${state.clearedStages.includes(st.id) ? '✅ 已通關' : '挑戰 →'}</span></button>`).join('')}
@@ -3701,13 +3949,44 @@ function renderBattleView(body) {
   }
 
   const stenchPct = Math.min(100, (battle.stench / 10) * 100);
-  const focusedAlly = battle.focusedAllyIdx !== null ? battle.allies[battle.focusedAllyIdx] : null;
+  const isEndless = battle.mode === 'endless';
+  const autoCfg = getEndlessAutoCfg();
+  const isAutoRunning = isEndless && autoCfg.enabled;
+  const focusedAlly = (!isAutoRunning && battle.focusedAllyIdx !== null) ? battle.allies[battle.focusedAllyIdx] : null;
   const modeTag = battle.mode === 'dungeon' ? `<span class="mini-pill purple">🌀 資源副本</span>`
-    : battle.mode === 'endless' ? `<span class="mini-pill red">🔥 無盡地獄・第 ${battle.floor} 層</span>`
+    : isEndless ? `<span class="mini-pill red">🔥 無盡地獄・第 ${battle.floor} 層</span>`
     : `<span class="mini-pill blue">⚔️ 主線征途</span>`;
+
+  const autoBarHtml = isEndless ? `
+    <div class="auto-bar">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+        <button class="sm ${autoCfg.enabled ? 'auto-btn-on' : ''}" onclick="toggleEndlessAuto()">
+          ${autoCfg.enabled ? '🤖 AUTO：開啟中（點擊暫停）' : '🖐️ 手動模式（點此開啟 AUTO）'}
+        </button>
+        <div style="display:flex; gap:4px;">
+          ${[1, 2, 4].map(s => `<button class="sm ${autoCfg.speed === s ? 'amber' : ''}" style="${autoCfg.speed !== s ? 'background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.25);' : ''}" onclick="setEndlessAutoSpeed(${s})">${s}x</button>`).join('')}
+        </div>
+        <select onchange="setEndlessAutoStrategy(this.value)">
+          <option value="balanced" ${autoCfg.strategy === 'balanced' ? 'selected' : ''}>🧠 均衡自動</option>
+          <option value="burst" ${autoCfg.strategy === 'burst' ? 'selected' : ''}>💥 全力爆發</option>
+          <option value="safe" ${autoCfg.strategy === 'safe' ? 'selected' : ''}>🛡️ 穩健保命</option>
+        </select>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-size:0.78rem; font-weight:700;">
+        <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" ${autoCfg.autoNextFloor ? 'checked' : ''} onchange="setEndlessAutoNext(this.checked)" />
+          <span>自動爬層</span>
+        </label>
+        <select onchange="setEndlessStopFloor(Number(this.value))">
+          ${[0, 5, 10, 20, 50].map(n => `<option value="${n}" ${autoCfg.stopAtFloor === n ? 'selected' : ''}>${n === 0 ? '停層：無上限' : `停層：第${n}層`}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+  ` : '';
 
   body.innerHTML = `
     <div class="battle-stage">
+      ${autoBarHtml}
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           ${modeTag}
@@ -3715,7 +3994,7 @@ function renderBattleView(body) {
         </div>
         <div style="display:flex; gap:8px;">
           <button onclick="openBattlePauseModal()">⏸ 暫停 / 狀態</button>
-          <button class="primary" onclick="endPlayerTurn()">⏭ 結束我方回合</button>
+          <button class="primary" ${isAutoRunning ? 'disabled' : ''} onclick="endPlayerTurn()">⏭ 結束我方回合</button>
         </div>
       </div>
       <div style="margin:12px 0;">
@@ -3727,7 +4006,7 @@ function renderBattleView(body) {
       </div>
       <div class="unit-row">
         ${battle.enemies.map((e, i) => `
-          <div class="unit-card ${battle.targetEnemyIdx === i ? 'selected' : ''} ${e.hp <= 0 ? 'dead' : ''}" onclick="if(${e.hp > 0}){battle.targetEnemyIdx=${i}; renderMain();}">
+          <div class="unit-card ${battle.targetEnemyIdx === i ? 'selected' : ''} ${e.hp <= 0 ? 'dead' : ''}" onclick="if(!${isAutoRunning} && ${e.hp > 0}){battle.targetEnemyIdx=${i}; renderMain();}">
             ${getMonsterPortraitSvg(e.name, e.boss)}
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
               <b>${e.boss ? '👹' : '👾'} ${e.name}</b>
@@ -3767,10 +4046,10 @@ function renderBattleView(body) {
           </div>
         </div>
       ` : `
-        <div class="muted" style="text-align:center; margin-top:6px;">👇 點擊下方勇者展開技能介面（展開時隱藏其他角色）</div>
+        <div class="muted" style="text-align:center; margin-top:6px;">${isAutoRunning ? '🤖 無盡地獄 AUTO 自動戰鬥運轉中（點擊上方 AUTO 按鈕可隨時接管手動）' : '👇 點擊下方勇者展開技能介面（展開時隱藏其他角色）'}</div>
         <div class="unit-row">
           ${battle.allies.map((a, i) => `
-            <div class="unit-card ${a.hp <= 0 ? 'dead' : ''}" onclick="if(${a.hp > 0}){battle.focusedAllyIdx=${i}; renderMain();}">
+            <div class="unit-card ${a.hp <= 0 ? 'dead' : ''} ${isAutoRunning && endlessActingAllyIdx === i ? 'auto-acting' : ''}" onclick="if(!${isAutoRunning} && ${a.hp > 0}){battle.focusedAllyIdx=${i}; renderMain();}">
               <div style="display:flex; justify-content:space-between; align-items:center;"><b>${HERO_TEMPLATES[a.name].avatar} ${a.name}</b>${a.stenchImmune ? '<span class="mini-pill green">免疫</span>' : ''}</div>
               <div class="prog-wrap" style="margin:7px 0;"><div class="prog-fill green" style="width:${Math.max(0, a.hp/getEffectiveMaxHp(a)*100)}%"></div></div>
               <div class="muted" style="font-size:0.78rem;">HP ${Math.max(0, Math.round(a.hp))}/${getEffectiveMaxHp(a)} ｜ S1:${a.s1UsedThisTurn ? '已用' : '就緒'} ｜ S3:${a.s3Cd > 0 ? a.s3Cd+'T' : '就緒'}</div>
@@ -3799,6 +4078,7 @@ function buildBattleAllies() {
 }
 
 function startBattle(stageId) {
+  stopEndlessAutoTimers();
   if (state.team.length === 0) return alert('請先選擇至少 1 位勇者！');
   const stage = STAGES.find(s => s.id === stageId);
   if (!stage) return;
@@ -3812,6 +4092,7 @@ function startBattle(stageId) {
 }
 
 function startDungeonBattle(dungeonId, level) {
+  stopEndlessAutoTimers();
   if (!isDungeonUnlocked()) return alert('需達成 12 級草並通過主線 1-1 才可挑戰副本！');
   if (state.team.length === 0) return alert('請先在上方編組至少 1 位出戰勇者！');
   const d = DUNGEON_SPECS[dungeonId];
@@ -3849,6 +4130,7 @@ function startDungeonBattle(dungeonId, level) {
 }
 
 function startEndlessBattle(floor = 1, accumRewards = null) {
+  stopEndlessAutoTimers();
   if (!isEndlessUnlocked()) return alert('請先通關任意一個征途副本以開啟無盡地獄！');
   if (state.team.length === 0) return alert('請先編組至少 1 位出戰勇者！');
   const fl = Math.max(1, Number(floor) || 1);
@@ -3874,6 +4156,7 @@ function startEndlessBattle(floor = 1, accumRewards = null) {
     focusedAllyIdx: null, targetEnemyIdx: 0, logs: [`🔥 踏入「${stage.name}」！目前累積通關 ${accum.floorsCleared} 層。`]
   };
   renderMain();
+  scheduleEndlessAuto();
 }
 
 function addBattleStench(delta) {
@@ -4135,7 +4418,177 @@ function endPlayerTurn() {
   renderMain();
 }
 
+let endlessAutoTimer = null;
+let endlessNextFloorTimer = null;
+let endlessActingAllyIdx = -1;
+
+function stopEndlessAutoTimers() {
+  if (endlessAutoTimer) { clearTimeout(endlessAutoTimer); endlessAutoTimer = null; }
+  if (endlessNextFloorTimer) { clearTimeout(endlessNextFloorTimer); endlessNextFloorTimer = null; }
+  endlessActingAllyIdx = -1;
+}
+
+function toggleEndlessAuto() {
+  const cfg = getEndlessAutoCfg();
+  cfg.enabled = !cfg.enabled;
+  saveState();
+  if (battle && battle.mode === 'endless') {
+    if (cfg.enabled) {
+      battle.focusedAllyIdx = null;
+      battle.logs.push(`🤖 已開啟無盡地獄 AUTO 自動戰鬥（${cfg.speed}x｜${cfg.strategy === 'burst' ? '全力爆發' : cfg.strategy === 'safe' ? '穩健保命' : '均衡自動'}）！`);
+      renderMain();
+      scheduleEndlessAuto();
+    } else {
+      stopEndlessAutoTimers();
+      battle.logs.push('🖐️ 已暫停 AUTO，切換為手動操作。');
+      renderMain();
+    }
+  } else {
+    stopEndlessAutoTimers();
+    renderMain();
+  }
+}
+
+function setEndlessAutoSpeed(s) {
+  const cfg = getEndlessAutoCfg();
+  cfg.speed = [1, 2, 4].includes(Number(s)) ? Number(s) : 2;
+  saveState();
+  renderMain();
+  if (battle && battle.mode === 'endless' && cfg.enabled) {
+    stopEndlessAutoTimers();
+    scheduleEndlessAuto();
+  }
+}
+
+function setEndlessAutoStrategy(val) {
+  const cfg = getEndlessAutoCfg();
+  cfg.strategy = ['balanced', 'burst', 'safe'].includes(val) ? val : 'balanced';
+  saveState();
+  renderMain();
+}
+
+function setEndlessAutoNext(checked) {
+  const cfg = getEndlessAutoCfg();
+  cfg.autoNextFloor = !!checked;
+  saveState();
+  renderMain();
+}
+
+function setEndlessStopFloor(val) {
+  const cfg = getEndlessAutoCfg();
+  cfg.stopAtFloor = Math.max(0, Number(val) || 0);
+  saveState();
+  renderMain();
+}
+
+function chooseEndlessAutoTarget(strategy) {
+  if (!battle) return 0;
+  const alive = battle.enemies.map((e, i) => ({ e, i })).filter(x => x.e.hp > 0);
+  if (alive.length === 0) return 0;
+  if (strategy === 'safe') {
+    // Prioritize unstunned enemy closest to acting (lowest cdNow), then lowest HP
+    alive.sort((a, b) => {
+      const aThreat = (a.e.stun > 0 || a.e.actedThisTurn) ? 99 : a.e.cdNow;
+      const bThreat = (b.e.stun > 0 || b.e.actedThisTurn) ? 99 : b.e.cdNow;
+      if (aThreat !== bThreat) return aThreat - bThreat;
+      return a.e.hp - b.e.hp;
+    });
+    return alive[0].i;
+  }
+  if (strategy === 'burst') {
+    // Prioritize Boss or lowest HP% to trigger 黃建國's 蘿莉即是正義 execute threshold
+    alive.sort((a, b) => (a.e.hp / a.e.maxHp) - (b.e.hp / b.e.maxHp));
+    return alive[0].i;
+  }
+  // balanced: finish lowest HP enemy first
+  alive.sort((a, b) => a.e.hp - b.e.hp);
+  return alive[0].i;
+}
+
+function pickEndlessAutoAction(strategy) {
+  if (!battle || battle.mode !== 'endless') return null;
+  const aliveAllies = battle.allies.map((a, idx) => ({ a, idx })).filter(x => x.a.hp > 0);
+  if (aliveAllies.length === 0) return null;
+
+  const minHpRatio = Math.min(...aliveAllies.map(x => x.a.hp / Math.max(1, getEffectiveMaxHp(x.a))));
+  const stench = battle.stench || 0;
+  const needHealUrgent = strategy === 'safe'
+    ? (minHpRatio < 0.78 || stench >= 3.2)
+    : strategy === 'burst'
+    ? (minHpRatio < 0.45 || stench >= 6.5)
+    : (minHpRatio < 0.62 || stench >= 4.5);
+
+  // 1. Urgent heal / stench cleanse S3
+  if (needHealUrgent) {
+    const healer = aliveAllies.find(x => (x.a.name === '泳裝黃絲芭蔻' || x.a.name === '黃絲芭蔻') && x.a.s3Cd <= 0);
+    if (healer) return { idx: healer.idx, sk: 3 };
+  }
+
+  // 2. Safe strategy: prioritize 阿強 team shield S3
+  if (strategy === 'safe') {
+    const tank = aliveAllies.find(x => x.a.name === '阿強' && x.a.s3Cd <= 0 && aliveAllies.some(y => y.a.shield <= 0));
+    if (tank) return { idx: tank.idx, sk: 3 };
+  }
+
+  // 3. Offensive / Utility S3 (hold pure-healer 黃絲芭蔻 S3 unless heal/cleanse needed)
+  for (const x of aliveAllies) {
+    if (x.a.s3Cd <= 0) {
+      if (x.a.name === '黃絲芭蔻' && !needHealUrgent) continue;
+      if (x.a.name === '泳裝黃絲芭蔻' && strategy === 'safe' && !needHealUrgent && battle.enemies.filter(e => e.hp > 0).length <= 1) continue;
+      return { idx: x.idx, sk: 3 };
+    }
+  }
+
+  // 4. S1 for any ally that hasn't used S1 this turn
+  const s1Ready = aliveAllies.find(x => !x.a.s1UsedThisTurn);
+  if (s1Ready) return { idx: s1Ready.idx, sk: 1 };
+
+  return null;
+}
+
+function scheduleEndlessAuto() {
+  if (endlessAutoTimer) { clearTimeout(endlessAutoTimer); endlessAutoTimer = null; }
+  if (!battle || battle.mode !== 'endless') return;
+  const cfg = getEndlessAutoCfg();
+  if (!cfg.enabled) return;
+  const modalRoot = document.getElementById('modalRoot');
+  if (modalRoot && modalRoot.innerHTML.trim() !== '') return;
+  const delay = cfg.speed === 4 ? 180 : cfg.speed === 2 ? 420 : 850;
+  endlessAutoTimer = setTimeout(() => {
+    endlessAutoTimer = null;
+    runEndlessAutoStep();
+  }, delay);
+}
+
+function runEndlessAutoStep() {
+  if (!battle || battle.mode !== 'endless') { stopEndlessAutoTimers(); return; }
+  const cfg = getEndlessAutoCfg();
+  if (!cfg.enabled) { stopEndlessAutoTimers(); return; }
+  const modalRoot = document.getElementById('modalRoot');
+  if (modalRoot && modalRoot.innerHTML.trim() !== '') return;
+
+  const action = pickEndlessAutoAction(cfg.strategy);
+  if (action) {
+    endlessActingAllyIdx = action.idx;
+    battle.targetEnemyIdx = chooseEndlessAutoTarget(cfg.strategy);
+    battle.focusedAllyIdx = action.idx;
+    useHeroSkill(action.sk);
+    if (battle && battle.mode === 'endless') {
+      battle.focusedAllyIdx = null;
+      renderMain();
+      scheduleEndlessAuto();
+    }
+  } else {
+    endlessActingAllyIdx = -1;
+    endPlayerTurn();
+    if (battle && battle.mode === 'endless') {
+      scheduleEndlessAuto();
+    }
+  }
+}
+
 function continueEndlessNextFloor() {
+  stopEndlessAutoTimers();
   if (!pendingEndlessState) { closeModal(); return; }
   const { nextFloor, accum } = pendingEndlessState;
   pendingEndlessState = null;
@@ -4144,6 +4597,7 @@ function continueEndlessNextFloor() {
 }
 
 function settleEndlessRewards() {
+  stopEndlessAutoTimers();
   if (!pendingEndlessState) { closeModal(); renderMain(); return; }
   const { accum } = pendingEndlessState;
   pendingEndlessState = null;
@@ -4167,6 +4621,7 @@ function settleEndlessRewards() {
 }
 
 function finishBattle(win) {
+  stopEndlessAutoTimers();
   const b = battle;
   if (!b) return;
   const dropMult = 1 + state.bank.node3DropLv * 0.1;
@@ -4224,7 +4679,18 @@ function finishBattle(win) {
       state.endlessBestFloor = Math.max(state.endlessBestFloor || 0, fl);
       pendingEndlessState = { nextFloor: fl + 1, accum };
       saveState(); renderHUD(); renderNav(); renderMain();
+
+      const autoCfg = getEndlessAutoCfg();
+      const reachedStop = autoCfg.stopAtFloor > 0 && fl >= autoCfg.stopAtFloor;
+      const willAutoNext = autoCfg.enabled && autoCfg.autoNextFloor && !reachedStop;
+      const autoNoticeHtml = willAutoNext
+        ? `<div class="card-box" style="background:linear-gradient(135deg,#ecfdf5,#d1fae5); border-color:#34d399; color:#065f46; font-weight:800; font-size:0.84rem; margin-bottom:10px;">🤖 AUTO 自動爬層啟動中：即將自動前進至第 ${fl + 1} 層…（點擊下方「結算」可立即停止）</div>`
+        : (autoCfg.enabled && reachedStop)
+        ? `<div class="card-box" style="background:linear-gradient(135deg,#eff6ff,#dbeafe); border-color:#60a5fa; color:#1e40af; font-weight:800; font-size:0.84rem; margin-bottom:10px;">🎯 已達設定停層目標（第 ${autoCfg.stopAtFloor} 層），AUTO 已自動暫停！請選擇繼續挑戰或結算獎勵。</div>`
+        : '';
+
       showModal(`🔥 無盡地獄 — 第 ${fl} 層通關！`, `
+        ${autoNoticeHtml}
         <div class="card-box" style="margin-bottom:10px;">
           <div style="font-weight:800; margin-bottom:4px;">本層斬獲（第 ${fl} 層）</div>
           <div style="font-size:0.84rem;">🥕 +${gVeg.toLocaleString()} ｜ 💎 +${gCry} ｜ 🌼 +${gFlo} ｜ 🥫 +${gSauce}${gWater > 0 ? ` ｜ 💧 +${gWater}` : ''}</div>
@@ -4238,6 +4704,16 @@ function finishBattle(win) {
           <button class="primary" style="flex:1;" onclick="settleEndlessRewards()">💰 結算並領取獎勵</button>
         </div>
       `);
+
+      if (willAutoNext) {
+        const nextDelay = autoCfg.speed === 4 ? 550 : autoCfg.speed === 2 ? 950 : 1400;
+        endlessNextFloorTimer = setTimeout(() => {
+          endlessNextFloorTimer = null;
+          if (pendingEndlessState && getEndlessAutoCfg().enabled && getEndlessAutoCfg().autoNextFloor) {
+            continueEndlessNextFloor();
+          }
+        }, nextDelay);
+      }
     } else {
       renderMain();
       if (accum.floorsCleared > 0) {
@@ -4287,6 +4763,7 @@ function finishBattle(win) {
 
 function openBattlePauseModal() {
   if (!battle) return;
+  stopEndlessAutoTimers();
   const retryAct = battle.mode === 'dungeon'
     ? `const did='${battle.dungeonId}', dlv=${battle.dungeonLv}; closeModal(); startDungeonBattle(did, dlv);`
     : battle.mode === 'endless'
@@ -4296,7 +4773,7 @@ function openBattlePauseModal() {
     <div style="margin-bottom:12px;"><b>關卡：</b>${battle.stage.name} ｜ <b>回合：</b>${battle.turn}/30 ｜ <b>惡臭值：</b>${battle.stench.toFixed(1)}/10</div>
     <div class="card-box" style="margin-bottom:12px;"><b>我方狀態</b>${battle.allies.map(a => `<div class="muted" style="font-size:0.8rem; margin-top:3px;">• ${a.name}：HP ${Math.max(0,Math.round(a.hp))}/${getEffectiveMaxHp(a)} ${a.stenchImmune?'[惡臭免疫]':''} ${a.cunZhi>0?`[寸止 ${a.cunZhi}T]`:''} ${a.senren>0?`[千恋*万花×${a.senren}]`:''}</div>`).join('')}</div>
     <div class="card-box" style="margin-bottom:14px;"><b>敵方狀態</b>${battle.enemies.map(e => `<div class="muted" style="font-size:0.8rem; margin-top:3px;">• ${e.name}：HP ${Math.max(0,Math.round(e.hp))}/${e.maxHp} ${e.stun>0?`[暈眩 ${e.stun}T]`:''}</div>`).join('')}</div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;"><button class="primary" onclick="closeModal()">繼續戰鬥</button><button onclick="${retryAct}">🔄 重新戰鬥</button><button class="danger" onclick="battle=null; closeModal(); renderMain();">退出戰鬥</button></div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;"><button class="primary" onclick="closeModal(); scheduleEndlessAuto();">繼續戰鬥</button><button onclick="${retryAct}">🔄 重新戰鬥</button><button class="danger" onclick="stopEndlessAutoTimers(); battle=null; closeModal(); renderMain();">退出戰鬥</button></div>
   `);
 }
 
@@ -4420,7 +4897,7 @@ function renderTemple(root) {
     { id: 'pray', icon: '🙏', label: '祈禱聖壇', desc: state.freePrayUsed ? '已完成免費自選普池祈禱' : '每個帳號限一次，免費自選 1 位普池勇者！' }
   ];
   const backdropHtml = `
-    <div class="temple-scene-wrap">
+    <div data-tut="temple-backdrop" class="temple-scene-wrap">
       <div class="temple-scene-bg">${buildTempleBackdropSvg(cal)}</div>
       <div class="temple-scene-content">
         <div>
@@ -4438,9 +4915,9 @@ function renderTemple(root) {
 
   if (!state.templeSubtab || state.templeSubtab === 'hub') {
     root.innerHTML = `
-      ${cal.templeClosed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（01:00~08:59 淺草寺不營運）</span><button class="primary sm" onclick="fastForwardToNextOpen()">⏩ 等到 09:00 開門</button></div>` : ''}
+      ${cal.templeClosed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（01:00~08:59 淺草寺休息中，請等待 09:00 開門或先前往其他設施）</span></div>` : ''}
       ${backdropHtml}
-      <div class="card">
+      <div data-tut="temple-hub" class="card">
         <h2 style="margin:0;">⛩️ 淺草寺 — 選擇支系統</h2>
         <div class="muted" style="margin-top:4px;">請選擇參拜項目：</div>
         <div class="subhub-grid">
@@ -4461,14 +4938,14 @@ function renderTemple(root) {
   }
 
   root.innerHTML = `
-    ${cal.templeClosed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（01:00~08:59 淺草寺不營運）</span><button class="primary sm" onclick="fastForwardToNextOpen()">⏩ 等到 09:00 開門</button></div>` : ''}
+    ${cal.templeClosed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（01:00~08:59 淺草寺休息中，請等待 09:00 開門或先前往其他設施）</span></div>` : ''}
     ${backdropHtml}
     <div class="subtabs">
       <button class="pill" onclick="state.templeSubtab='hub'; renderMain();">⬅️ 全部支系統</button>
       ${subs.map(s => `<button class="pill ${state.templeSubtab === s.id ? 'active' : ''}" onclick="enterSubSystem('temple','${s.id}','${s.label}','${s.icon}')">${s.icon} ${s.label}</button>`).join('')}
     </div>
     ${state.templeSubtab === 'worship' ? `
-      <div class="card">
+      <div data-tut="temple-hub" class="card">
         <h2>🌿 淺草寺 — 草祀神明</h2>
         <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
           ${grasses.map(g => {
@@ -4481,7 +4958,7 @@ function renderTemple(root) {
         </div>
       </div>
     ` : `
-      <div class="card">
+      <div data-tut="temple-hub" class="card">
         <h2>🙏 祈禱聖壇</h2>
         <p class="muted">每個帳號僅限一次，於淺草寺本堂前祈禱可免費自選獲得一位普池勇者！</p>
         ${state.freePrayUsed ? `<span class="mini-pill green">✅ 您已完成祈禱</span>` : `<button class="amber" onclick="openFreePrayModal()">開啟自選普池祈禱</button>`}
@@ -4514,7 +4991,7 @@ function renderBank(root) {
     { id: 'warehouse', icon: '📦', label: '倉庫與合成系統', desc: '食用冷藏咖哩/昏睡紅茶、合成解放種子/聖水/終末兵器' }
   ];
   const vaultBanner = `
-    <div class="card-banner" style="background:linear-gradient(135deg,#eff6ff,#dbeafe); border-color:#93c5fd;">
+    <div data-tut="bank-vault" class="card-banner" style="background:linear-gradient(135deg,#eff6ff,#dbeafe); border-color:#93c5fd;">
       <div>
         <div style="font-weight:800; color:#1e3a8a; font-size:0.96rem;">🔑 王道銀行專屬固定找回碼：<span style="font-family:monospace; background:#fff; padding:2px 8px; border-radius:6px; border:1px solid #93c5fd; letter-spacing:0.08em;">${fixedCode}</span></div>
         <div style="font-size:0.82rem; color:#1e40af; margin-top:3px;">固定格式為 2 碼大寫英文 + 8 碼數字，每次存檔將自動同步至金庫並顯示於大廳個人資料卡。</div>
@@ -4528,9 +5005,9 @@ function renderBank(root) {
 
   if (!state.bankSubtab || state.bankSubtab === 'hub') {
     root.innerHTML = `
-      ${closed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（16:00~24:00 王道銀行不營運）</span><button class="primary sm" onclick="fastForwardToNextOpen()">⏩ 等到明日 09:00 營業</button></div>` : ''}
+      ${closed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（16:00~24:00 王道銀行休息中，請等待 09:00 營業或先前往其他設施）</span></div>` : ''}
       ${vaultBanner}
-      <div class="card">
+      <div data-tut="bank-hub" class="card">
         <h2 style="margin:0;">🏦 王道銀行 — 選擇支系統</h2>
         <div class="muted" style="margin-top:4px;">王道銀行提供 2 大支系統服務，請選擇要前往的櫃檯：</div>
         <div class="subhub-grid">
@@ -4551,14 +5028,14 @@ function renderBank(root) {
   }
 
   root.innerHTML = `
-    ${closed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（16:00~24:00 王道銀行不營運）</span><button class="primary sm" onclick="fastForwardToNextOpen()">⏩ 等到明日 09:00 營業</button></div>` : ''}
+    ${closed ? `<div class="closed-banner"><span>🌙 目前為 ${cal.hh}:${cal.mm}（16:00~24:00 王道銀行休息中，請等待 09:00 營業或先前往其他設施）</span></div>` : ''}
     ${vaultBanner}
     <div class="subtabs">
       <button class="pill" onclick="state.bankSubtab='hub'; renderMain();">⬅️ 全部支系統</button>
       ${subs.map(s => `<button class="pill ${state.bankSubtab === s.id ? 'active' : ''}" onclick="enterSubSystem('bank','${s.id}','${s.label}','${s.icon}')">${s.icon} ${s.label}</button>`).join('')}
     </div>
     ${state.bankSubtab === 'nodes' ? `
-      <div class="card">
+      <div data-tut="bank-hub" class="card">
         <h2>🏛️ 王道銀行 — 技能節點與匯兌</h2>
         <div class="card-box" style="margin:10px 0; display:flex; justify-content:space-between; align-items:center; gap:8px;">
           <div><b>💎 身才晶液兌換</b><div class="muted" style="font-size:0.78rem;">1 顆身才晶液可兌換 10,000 蔬菜棒</div></div>
@@ -4727,12 +5204,15 @@ function renderAchievements(root) {
 
   root.innerHTML = `
     <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div data-tut="ach-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
           <h2 style="margin:0;">🏆 成就系統（已領取 ${state.claimedAch.length}/${ACHIEVEMENTS.length}，總進度 ${totalPct}%）</h2>
           <div class="muted" style="margin-top:3px;">同系列多階段成就已收合為單列進度條，領取當前階段後自動推進至下一階段。</div>
         </div>
-        ${claimableList.length > 0 ? `<button class="amber" onclick="claimAllAch()">✨ 一鍵領取全部 (${claimableList.length})</button>` : ''}
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="sm" onclick="openTutorialModal('ach')">❔ 成就教學</button>
+          ${claimableList.length > 0 ? `<button class="amber" onclick="claimAllAch()">✨ 一鍵領取全部 (${claimableList.length})</button>` : ''}
+        </div>
       </div>
       <div class="ach-bar" style="margin-top:12px; height:8px;"><div class="ach-bar-fill" style="width:${totalPct}%; background:#10b981;"></div></div>
       <div class="ach-list">${rowsHtml}</div>
@@ -4945,7 +5425,7 @@ function renderCodex(root) {
 
   if (!state.codexSubtab || state.codexSubtab === 'hub') {
     root.innerHTML = `
-      <div class="card">
+      <div data-tut="codex-hub" class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
             <h2 style="margin:0;">📖 下北澤圖鑑 — 選擇支系統</h2>
@@ -5479,14 +5959,75 @@ function importSave(providedCode) {
   alert('找回碼格式錯誤！請輸入「2 個大寫英文 + 8 個數字」（如 AB12345678）或「S2-...」。');
 }
 
-function showModal(title, html) {
-  document.getElementById('modalRoot').innerHTML = `<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modal-head"><h3>${title}</h3><button class="modal-close-btn" onclick="closeModal()">× 關閉</button></div><div class="modal-body">${html}</div></div></div>`;
+function showModal(title, html, opts = {}) {
+  const locked = !!(opts && opts.locked);
+  const backdropAttr = locked ? '' : `onclick="if(event.target===this)closeModal()"`;
+  const closeBtn = locked ? '' : `<button class="modal-close-btn" onclick="closeModal()">× 關閉</button>`;
+  document.getElementById('modalRoot').innerHTML = `<div class="modal-backdrop" ${backdropAttr}><div class="modal"><div class="modal-head"><h3>${title}</h3>${closeBtn}</div><div class="modal-body">${html}</div></div></div>`;
 }
-function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
+function closeModal() {
+  if (typeof endlessNextFloorTimer !== 'undefined' && endlessNextFloorTimer) {
+    clearTimeout(endlessNextFloorTimer);
+    endlessNextFloorTimer = null;
+  }
+  document.getElementById('modalRoot').innerHTML = '';
+}
+
+function openVersionUpdateNotice() {
+  const latest = CHANGELOG[0];
+  if (!latest) { acknowledgeVersionUpdate(); return; }
+  const older = CHANGELOG.slice(1);
+  const olderHtml = older.length > 0 ? `
+    <details style="margin-top:12px;">
+      <summary class="muted" style="cursor:pointer; font-size:0.8rem; font-weight:700;">📜 展開歷史版本日誌（${older.map(c => c.ver).join(' / ')}）</summary>
+      <div style="margin-top:10px;">
+        ${older.map(c => `
+          <div class="changelog-entry">
+            <div class="changelog-ver">
+              <span>${c.ver}</span>
+              <span class="muted" style="font-weight:500; font-size:0.76rem;">${c.date}</span>
+            </div>
+            <ul class="changelog-list">${c.items.map(i => `<li>${i}</li>`).join('')}</ul>
+          </div>
+        `).join('')}
+      </div>
+    </details>
+  ` : '';
+
+  showModal(`🆕 重大版本更新公告 — ${latest.ver}`, `
+    <div class="card-box" style="background:linear-gradient(135deg,#eef2ff,#e0e7ff); border-color:#818cf8; margin-bottom:14px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <div style="font-weight:900; font-size:1.05rem; color:#1e1b4b;">🎉 歡迎更新至《下北澤・淺草寺》${latest.ver}！</div>
+        <span class="mini-pill green">發布日期：${latest.date}</span>
+      </div>
+      <div style="font-size:0.83rem; color:#3730a3; margin-top:4px;">本次更新包含全新手把手教學、無盡地獄專屬 AUTO 戰鬥、時間系統調整以及先前所有重大 Bug 修復。請檢閱後點擊下方按鈕進入遊戲：</div>
+    </div>
+    <div class="changelog-entry" style="margin-bottom:10px;">
+      <div class="changelog-ver">
+        <span>${latest.ver} 更新與修復重點</span>
+        ${latest.tag ? `<span class="mini-pill green">${latest.tag}</span>` : ''}
+      </div>
+      <ul class="changelog-list">
+        ${latest.items.map(i => `<li>${i}</li>`).join('')}
+      </ul>
+    </div>
+    ${olderHtml}
+    <button class="primary" style="width:100%; margin-top:16px; padding:12px 16px; font-size:0.96rem;" onclick="acknowledgeVersionUpdate()">✅ 我已知曉更新內容（進入遊戲）</button>
+  `, { locked: true });
+}
+
+function acknowledgeVersionUpdate() {
+  state.lastSeenVersion = GAME_VERSION;
+  saveState();
+  closeModal();
+  if (!state.introSeen) openOpeningStory(false);
+  else maybeShowTutorial('lobby');
+}
 
 renderHUD(); renderNav(); renderMain();
 runBootLoading(() => {
-  if (!state.introSeen) openOpeningStory(false);
+  if (state.lastSeenVersion !== GAME_VERSION) openVersionUpdateNotice();
+  else if (!state.introSeen) openOpeningStory(false);
   else maybeShowTutorial('lobby');
 });
 </script>
