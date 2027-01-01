@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>下北澤・淺草寺（測試版 v0.7）</title>
+<title>下北澤・淺草寺（測試版 v0.7.1）</title>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -868,7 +868,7 @@
           <button data-tut="btn-back-lobby" class="primary sm" onclick="goLobby()">🏠 返回大廳</button>
           <span style="font-size:1.2rem;">⛩️</span>
           <h1>下北澤・淺草寺</h1>
-          <span class="beta-badge">測試版 v0.7</span>
+          <span class="beta-badge">測試版 v0.7.1</span>
         </div>
         <div class="brand-meta" id="calendarMeta"></div>
         <div class="status-pills" id="statusPills"></div>
@@ -905,10 +905,16 @@
 })();
 
 // ==================== VERSION & CHANGELOG DATA ====================
-const GAME_VERSION = 'v0.7';
+const GAME_VERSION = 'v0.7.1';
 const CHANGELOG = [
   {
-    ver: 'v0.7', date: '2027-01-01', tag: '最新',
+    ver: 'v0.7.1', date: '2027-01-01', tag: '最新',
+    items: [
+      '專武限定獎池機率平衡調整（方案 C）：將原本過高的「獨特專武 10%」拆分為「獨特專武 1.0%＋通用專武 9.0%」；「專屬的獨特專武（當期 UP）」維持 0.1%（120 抽保底），「盛放的菊花」合計維持 89.9%（×1 44.78%／×2 26.23%／×5 15.11%／×10 3.78%），總機率精準 100%，同步更新「?」機率表。'
+    ]
+  },
+  {
+    ver: 'v0.7', date: '2027-01-01', tag: '',
     items: [
       '全新「手把手聚光燈引導教學」：全面取代舊版純文字教學！以全螢幕聚光燈高亮、誤點遮罩、動態手指提示與實操驗證（如大廳進牧場、連擊 PY 獸方塊、點擊招募「?」機率表、戰鬥施放技能與結束回合）引導玩家上手全 13 項系統。',
       '無盡地獄專屬「🤖 AUTO 自動戰鬥」：僅於無盡地獄模式啟用！支援即時切換 AUTO／手動、1x／2x／4x 倍速、3 種 AI 策略（均衡自動／全力爆發／穩健保命），以及自動連續爬層、目標停層與落敗自動結算獎勵。',
@@ -3310,7 +3316,8 @@ function openGachaRateModal(poolKey) {
       pity: '120 抽保底當期專屬獨特專武（僅限 1 次）',
       rows: [
         [`專屬的獨特專武（${limWep.name}）`, '0.1%'],
-        ['獨特專武', '10.0%'],
+        ['獨特專武', '1.0%'],
+        ['通用專武', '9.0%'],
         ['盛放的菊花合計（×1 44.78% / ×2 26.23% / ×5 15.11% / ×10 3.78%）', '89.9%']
       ]
     }
@@ -3543,7 +3550,8 @@ function pullWeapon(pool, count) {
       state.pity.limWep += 1;
       const r = Math.random() * 100;
       if ((!state.pity.limWepUsed && state.pity.limWep >= 120) || r < 0.1) { state.pity.limWepUsed = true; state.weapons.push(createWeaponObj(limWep)); results.push({ kind: 'weapon', name: limWep.name, icon: '🔥', rarity: limWep.rarity, tag: '專屬獨特', sub: limWep.owner, isNew: true }); }
-      else if (r < 10.1) { const tpl = UNIQUE_WEAPONS[Math.floor(Math.random() * UNIQUE_WEAPONS.length)]; state.weapons.push(createWeaponObj(tpl)); results.push({ kind: 'weapon', name: tpl.name, icon: '👑', rarity: tpl.rarity, tag: '獨特專武', sub: tpl.owner || '專屬' }); }
+      else if (r < 1.1) { const tpl = UNIQUE_WEAPONS[Math.floor(Math.random() * UNIQUE_WEAPONS.length)]; state.weapons.push(createWeaponObj(tpl)); results.push({ kind: 'weapon', name: tpl.name, icon: '👑', rarity: tpl.rarity, tag: '獨特專武', sub: tpl.owner || '專屬' }); }
+      else if (r < 10.1) { const tpl = COMMON_WEAPONS[Math.floor(Math.random() * COMMON_WEAPONS.length)]; state.weapons.push(createWeaponObj(tpl)); results.push({ kind: 'weapon', name: tpl.name, icon: '🗡️', rarity: tpl.rarity, tag: '通用專武', sub: '神話通用' }); }
       else { const q = rollWeighted([[1,44.78],[2,26.23],[5,15.11],[10,3.78]]); state.items['盛放的菊花'] += q; results.push({ kind: 'item', name: '盛放的菊花', icon: '🌼', rarity: q >= 10 ? '稀有' : '普通', tag: '強化素材', sub: `×${q}` }); }
     }
   }
