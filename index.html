@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>下北澤・淺草寺（測試版 v0.7.1）</title>
+<title>下北澤・淺草寺（測試版 v0.7.2）</title>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -868,7 +868,7 @@
           <button data-tut="btn-back-lobby" class="primary sm" onclick="goLobby()">🏠 返回大廳</button>
           <span style="font-size:1.2rem;">⛩️</span>
           <h1>下北澤・淺草寺</h1>
-          <span class="beta-badge">測試版 v0.7.1</span>
+          <span class="beta-badge">測試版 v0.7.2</span>
         </div>
         <div class="brand-meta" id="calendarMeta"></div>
         <div class="status-pills" id="statusPills"></div>
@@ -905,10 +905,18 @@
 })();
 
 // ==================== VERSION & CHANGELOG DATA ====================
-const GAME_VERSION = 'v0.7.1';
+const GAME_VERSION = 'v0.7.2';
 const CHANGELOG = [
   {
-    ver: 'v0.7.1', date: '2027-01-01', tag: '最新',
+    ver: 'v0.7.2', date: '2027-01-02', tag: '最新',
+    items: [
+      '全新完整實裝傳奇勇者「🐸 黃有為」：搭載完整數值（ATK 1022 / HP 3372 / DEF 587）、S1「奶上奶呜奶要奶啷奶里奶其奶他奶喽奶于奶性」（ATK+DEF 混合傷害與可疊 5 層攻防 -10%「洗腦」）、首個主動二技 S2「上吧，奶蛙們！」（全體高額回血＋隨機復活隊友＋降 S3 冷卻＋冷卻期間每回合附加敵方全體洗腦）、S3「奶蛙大笑」（洗腦目標增傷 +100% 並附加洗腦 5 層），以及全套 1～4 命命座（含「奶蛙之力」減傷 10%、復活延遲敵方行動＆全體加攻、S3 吸血 30% 與 4 命惡臭值獲取 -50%）。',
+      '全新實裝黃有為專屬獨特專武「🐸 奶蛙套裝」（傳奇）：裝備時防禦力 +5%，並將我方其他成員所受傷害的 10%（突破 1～5 級提升至 15%／20%／25%／30%／35%）轉移由裝備者代為承受！（舊存檔原有「有為之盾」將自動升級為「奶蛙套裝」）。',
+      '戰鬥系統與無盡地獄 AUTO 同步支援：新增主動 S2 技能按鈕與冷卻顯示、敵方「🧠 洗腦」層數與剩餘回合顯示、我方「🐸 奶蛙之力」狀態標籤，以及無盡 AUTO AI 自動判斷復活與群補時機。'
+    ]
+  },
+  {
+    ver: 'v0.7.1', date: '2027-01-01', tag: '',
     items: [
       '專武限定獎池機率平衡調整（方案 C）：將原本過高的「獨特專武 10%」拆分為「獨特專武 1.0%＋通用專武 9.0%」；「專屬的獨特專武（當期 UP）」維持 0.1%（120 抽保底），「盛放的菊花」合計維持 89.9%（×1 44.78%／×2 26.23%／×5 15.11%／×10 3.78%），總機率精準 100%，同步更新「?」機率表。'
     ]
@@ -1068,14 +1076,31 @@ const HERO_TEMPLATES = {
     s3: { name: '資訊電神的實力證明', cd: 4, desc: '全體115%攻擊力傷害(+1:+15%，一命+100%)，45%機率暈眩1回合(+3:+15%，+2:冷卻-1)。有「寸止」時追加「蘿莉即是正義！」(攻提20%後打最低HP敵人156%ATK+14%HP，二命改為全體178%ATK+22%HP+60%暈眩)。', maxLv: 3 },
     constellations: ['一命：「資訊電神的實力證明」傷害量+100%', '二命：「蘿莉即是正義！」改為全體178%ATK+22%HP並60%暈眩', '三命：「千恋*万花」上限20層，每層+5%傷害且75%不移除，友軍攻擊50%疊層', '四命：「寸止大法師」解除負面不限次數，且自身攻擊後移除1點惡臭值']
   },
-  // Updated exact stats from 黃有為の檔案 (t.yas845m38pyr)!
+  // Official full spec from 強者 黃有為 (t.yas845m38pyr)
   '黃有為': {
-    name: '黃有為', rarity: '稀有', limited: false, stenchImmune: false, avatar: '🛡️',
+    name: '黃有為', rarity: '傳奇', limited: false, stenchImmune: false, avatar: '🐸',
     base: { atk: 1022, hp: 3372, def: 587, crit: 15, critDmg: 150 },
-    s1: { name: '有為重擊', cd: 0, desc: '單體100%攻擊力傷害，每級+10%。', maxLv: 5 },
-    s2: { name: '堅韌護體（被動）', desc: '自身防禦力提升15%(每級+5%)，四命獲得惡臭免疫。', maxLv: 3 },
-    s3: { name: '下北澤咆哮', cd: 3, desc: '全體125%攻擊力傷害。', maxLv: 3 },
-    constellations: ['一命：ATK+15%', '二命：S3冷卻-1', '三命：HP+20%', '四命：獲得「惡臭免疫」特性']
+    s1: {
+      name: '奶上奶呜奶要奶啷奶里奶其奶他奶喽奶于奶性', cd: 1,
+      desc: '冷卻1回合。我是黃有為的奶龍語。單體造成 88%ATK+20%DEF 傷害（+1：128%ATK+20%DEF），以 70%（+2/+3/+4 各+10%）機率附加「洗腦1」（2回合；每層降攻防10%，上限5層）。',
+      maxLv: 5
+    },
+    s2: {
+      name: '上吧，奶蛙們！', active: true, cd: 4,
+      desc: '主動技，冷卻4回合（+4：冷卻-1）。召喚奶蛙守護我方，回復全體自身 120%（+1：187%）血量並隨機復活1位陣亡勇者；成功回血時以 40%（+2：50%、+3：70%）機率使 S3 冷卻-1。冷卻期間每回合附加敵方全體「洗腦1」（2回合，+5：洗腦2）。',
+      maxLv: 6
+    },
+    s3: {
+      name: '奶蛙大笑', cd: 3,
+      desc: '冷卻3回合。全體造成 100%ATK+20%DEF 傷害（+1：131%ATK+20%DEF，+2：額外+30%HP），附加「洗腦5」（2回合）。目標處於洗腦狀態時傷害量+100%；+3：惡臭值-1。',
+      maxLv: 4
+    },
+    constellations: [
+      '一命：自身施展技能時，敵方行動次數+1，惡臭值-1',
+      '二命：施展S2賦予全體「奶蛙之力」（減傷10%，受擊解除）；成功復活隊友時敵方行動次數+3且全體加攻2回合',
+      '三命：S3冷卻減少1回合，攻擊後回復自身相當於總傷害30%的血量',
+      '四命：生命力提升5%，惡臭值獲取量-50%'
+    ]
   },
   '黃戎': { name: '黃戎', rarity: '超稀有', limited: false, stenchImmune: false, avatar: '⚔️', base: { atk: 710, hp: 4100, def: 440, crit: 18, critDmg: 160 }, s1: { name: '戎之突刺', cd: 0, desc: '單體105%傷害，每級+12%。', maxLv: 5 }, s2: { name: '疾風步（被動）', desc: '自身爆擊率+10%(每級+5%)。', maxLv: 3 }, s3: { name: '狂風連斬', cd: 4, desc: '單體220%高爆發傷害。', maxLv: 3 }, constellations: ['一命：爆傷+30%', '二命：S1傷害+25%', '三命：S3冷卻-1', '四命：攻擊後回復8%最大HP'] },
   '黃絲芭蔻': { name: '黃絲芭蔻', rarity: '超稀有', limited: false, stenchImmune: false, avatar: '✨', base: { atk: 690, hp: 4200, def: 450, crit: 15, critDmg: 155 }, s1: { name: '絲芭連擊', cd: 0, desc: '單體95%傷害，30%機率移除0.5點惡臭值。', maxLv: 5 }, s2: { name: '惡臭淨化（被動）', desc: '我方回合結束時移除0.5點惡臭值(二命獲得惡臭免疫)。', maxLv: 3 }, s3: { name: '聖光洗禮', cd: 4, desc: '回復我方全體25%最大生命並移除1.5點惡臭值。', maxLv: 3 }, constellations: ['一命：治療量+20%', '二命：獲得「惡臭免疫」特性', '三命：S3冷卻-1', '四命：全隊ATK+15%'] },
@@ -1101,7 +1126,7 @@ const COMMON_WEAPONS = [
 ];
 const UNIQUE_WEAPONS = [
   { name: '羅布勒斯大學錄取憑證', type: '獨特', rarity: '傳奇', owner: '黃建國', passive: bt => `基礎HP+10%，全體攻擊增傷+${[9,12,15,18,18,18][bt]}%；回合開始${[12,15,18,21,24,24][bt]}%機率冷卻-${bt>=5?2:1}回合` },
-  { name: '有為之盾', type: '獨特', rarity: '傳奇', owner: '黃有為', passive: bt => `防禦力額外 +${10+bt*4}%` },
+  { name: '奶蛙套裝', type: '獨特', rarity: '傳奇', owner: '黃有為', passive: bt => `防禦力提升5%。我方成員所受的傷害${[10,15,20,25,30,35][bt]}%由裝備此專武的勇者代替承受` },
   { name: '疾風雙刃', type: '獨特', rarity: '傳奇', owner: '黃戎', passive: bt => `單體技能增傷 +${10+bt*4}%` },
   { name: '聖潔法杖', type: '獨特', rarity: '傳奇', owner: '黃絲芭蔻', passive: bt => `治療效果 +${15+bt*5}%` },
   { name: '破岩指虎', type: '獨特', rarity: '傳奇', owner: '林品宏', passive: bt => `暈眩機率額外 +${8+bt*3}%` },
@@ -1398,6 +1423,10 @@ function loadState() {
         endlessAuto: Object.assign(def.endlessAuto, p.endlessAuto || {}),
         tutorialsSeen: Object.assign({}, p.tutorialsSeen || {})
       });
+      // Migrate legacy placeholder weapon name 有為之盾 -> 奶蛙套裝
+      if (Array.isArray(merged.weapons)) {
+        merged.weapons.forEach(w => { if (w && w.name === '有為之盾') { w.name = '奶蛙套裝'; w.owner = '黃有為'; } });
+      }
       // Always start session in Lobby for clean entry experience
       merged.activeTab = 'lobby';
       return merged;
@@ -1505,8 +1534,9 @@ function getHeroTotalStats(name) {
     apply(w.mainStat);
     w.subStats.forEach(apply);
     if (w.name === '羅布勒斯大學錄取憑證') hpPct += 10;
+    if (w.name === '奶蛙套裝') defPct += 5;
   }
-  if (name === '黃有為') { defPct += 15 + (h.skillLv.s2 - 1) * 5; if (h.constellation >= 1) atkPct += 15; if (h.constellation >= 3) hpPct += 20; }
+  if (name === '黃有為' && h.constellation >= 4) hpPct += 5;
   if (name === '黃戎') { crit += 10 + (h.skillLv.s2 - 1) * 5; if (h.constellation >= 1) critDmg += 30; }
   if (name === '酷梓川豪') { critDmg += 25 + (h.skillLv.s2 - 1) * 10; if (h.constellation >= 1) crit += 15; }
   if (name === '女僕克莉絲媂娜') { critDmg += 40; if (h.constellation >= 2) crit += 20; }
@@ -1516,7 +1546,7 @@ function getHeroTotalStats(name) {
   def = Math.round(def * (1 + defPct / 100));
   crit = Math.min(100, Math.round(crit));
 
-  const stenchImmune = t.stenchImmune || (name === '黃有為' && h.constellation >= 4) || (name === '黃絲芭蔻' && h.constellation >= 2) || (name === '女僕克莉絲媂娜' && h.constellation >= 4);
+  const stenchImmune = t.stenchImmune || (name === '黃絲芭蔻' && h.constellation >= 2) || (name === '女僕克莉絲媂娜' && h.constellation >= 4);
   return { atk, hp, def, crit, critDmg, stenchImmune, weapon: w };
 }
 
@@ -3926,6 +3956,7 @@ function renderAllyStatusBadges(a) {
   if ((a.senren || 0) > 0) parts.push(`<span class="mini-pill amber">千恋*万花×${a.senren}/${maxSen}(穿防${penPct}%)</span>`);
   if (a.atkBuff > 0) parts.push(`<span class="mini-pill red">攻提(${a.atkBuff}T)</span>`);
   if (a.shield > 0) parts.push(`<span class="mini-pill blue">減傷(${a.shield}T)</span>`);
+  if (a.frogPower) parts.push(`<span class="mini-pill green">🐸奶蛙之力(-10%)</span>`);
   return parts.join('');
 }
 
@@ -4016,9 +4047,12 @@ function renderBattleView(body) {
         ${battle.enemies.map((e, i) => `
           <div class="unit-card ${battle.targetEnemyIdx === i ? 'selected' : ''} ${e.hp <= 0 ? 'dead' : ''}" onclick="if(!${isAutoRunning} && ${e.hp > 0}){battle.targetEnemyIdx=${i}; renderMain();}">
             ${getMonsterPortraitSvg(e.name, e.boss)}
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; margin-top:6px;">
               <b>${e.boss ? '👹' : '👾'} ${e.name}</b>
-              ${e.stun > 0 ? '<span class="mini-pill amber">💫暈眩</span>' : ''}
+              <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                ${e.stun > 0 ? '<span class="mini-pill amber">💫暈眩</span>' : ''}
+                ${(e.brainwash || 0) > 0 ? `<span class="mini-pill purple">🧠洗腦×${e.brainwash}(${e.brainwashTurns}T)</span>` : ''}
+              </div>
             </div>
             <div class="prog-wrap" style="margin:7px 0;"><div class="prog-fill red" style="width:${Math.max(0, e.hp/e.maxHp*100)}%"></div></div>
             <div class="muted" style="font-size:0.78rem; display:flex; justify-content:space-between;"><span>HP ${Math.max(0, Math.round(e.hp))}/${e.maxHp}</span><span>行動倒數：<b>${e.actedThisTurn ? '已行動' : e.cdNow}</b></span></div>
@@ -4043,10 +4077,17 @@ function renderBattleView(body) {
               <div style="font-weight:800; color:var(--navy);">S1：${HERO_TEMPLATES[focusedAlly.name].s1.name} (Lv.${focusedAlly.skillLv.s1}) ${focusedAlly.s1UsedThisTurn ? '— 本回合已施放' : '— 可施放 (每回合限1次)'}</div>
               <div class="muted" style="font-size:0.77rem;">${HERO_TEMPLATES[focusedAlly.name].s1.desc}</div>
             </button>
-            <div class="card-box" style="padding:9px 12px;">
-              <div style="font-weight:700; font-size:0.84rem;">S2 被動：${HERO_TEMPLATES[focusedAlly.name].s2.name} (Lv.${focusedAlly.skillLv.s2})</div>
-              <div class="muted" style="font-size:0.76rem;">${HERO_TEMPLATES[focusedAlly.name].s2.desc}</div>
-            </div>
+            ${HERO_TEMPLATES[focusedAlly.name].s2.active ? `
+              <button class="skill-btn" ${focusedAlly.hp <= 0 || focusedAlly.s2Cd > 0 ? 'disabled' : ''} onclick="useHeroSkill(2)">
+                <div style="font-weight:800; color:#047857;">S2 主動：${HERO_TEMPLATES[focusedAlly.name].s2.name} (Lv.${focusedAlly.skillLv.s2}) ${focusedAlly.s2Cd > 0 ? `— 冷卻中(${focusedAlly.s2Cd}T・冷卻洗腦生效)` : '— 可施放'}</div>
+                <div class="muted" style="font-size:0.77rem;">${HERO_TEMPLATES[focusedAlly.name].s2.desc}</div>
+              </button>
+            ` : `
+              <div class="card-box" style="padding:9px 12px;">
+                <div style="font-weight:700; font-size:0.84rem;">S2 被動：${HERO_TEMPLATES[focusedAlly.name].s2.name} (Lv.${focusedAlly.skillLv.s2})</div>
+                <div class="muted" style="font-size:0.76rem;">${HERO_TEMPLATES[focusedAlly.name].s2.desc}</div>
+              </div>
+            `}
             <button class="skill-btn" ${focusedAlly.hp <= 0 || focusedAlly.s3Cd > 0 ? 'disabled' : ''} onclick="useHeroSkill(3)">
               <div style="font-weight:800; color:var(--indigo-text);">S3：${HERO_TEMPLATES[focusedAlly.name].s3.name} (Lv.${focusedAlly.skillLv.s3}) ${focusedAlly.s3Cd > 0 ? `— 冷卻中(${focusedAlly.s3Cd}T)` : '— 可施放'}</div>
               <div class="muted" style="font-size:0.77rem;">${HERO_TEMPLATES[focusedAlly.name].s3.desc}</div>
@@ -4060,7 +4101,7 @@ function renderBattleView(body) {
             <div class="unit-card ${a.hp <= 0 ? 'dead' : ''} ${isAutoRunning && endlessActingAllyIdx === i ? 'auto-acting' : ''}" onclick="if(!${isAutoRunning} && ${a.hp > 0}){battle.focusedAllyIdx=${i}; renderMain();}">
               <div style="display:flex; justify-content:space-between; align-items:center;"><b>${HERO_TEMPLATES[a.name].avatar} ${a.name}</b>${a.stenchImmune ? '<span class="mini-pill green">免疫</span>' : ''}</div>
               <div class="prog-wrap" style="margin:7px 0;"><div class="prog-fill green" style="width:${Math.max(0, a.hp/getEffectiveMaxHp(a)*100)}%"></div></div>
-              <div class="muted" style="font-size:0.78rem;">HP ${Math.max(0, Math.round(a.hp))}/${getEffectiveMaxHp(a)} ｜ S1:${a.s1UsedThisTurn ? '已用' : '就緒'} ｜ S3:${a.s3Cd > 0 ? a.s3Cd+'T' : '就緒'}</div>
+              <div class="muted" style="font-size:0.78rem;">HP ${Math.max(0, Math.round(a.hp))}/${getEffectiveMaxHp(a)} ｜ S1:${a.s1UsedThisTurn ? '已用' : '就緒'}${HERO_TEMPLATES[a.name].s2.active ? ` ｜ S2:${a.s2Cd > 0 ? a.s2Cd+'T' : '就緒'}` : ''} ｜ S3:${a.s3Cd > 0 ? a.s3Cd+'T' : '就緒'}</div>
               <div style="margin-top:5px; display:flex; flex-wrap:wrap; gap:4px;">${renderAllyStatusBadges(a)}</div>
             </div>
           `).join('')}
@@ -4080,7 +4121,7 @@ function buildBattleAllies() {
     return {
       name: n, maxHp: st.hp, hp: st.hp, atk: st.atk, def: st.def, crit: st.crit, critDmg: st.critDmg,
       stenchImmune: st.stenchImmune, weapon: st.weapon, skillLv: { ...h.skillLv }, constellation: h.constellation,
-      s1UsedThisTurn: false, s1Cd: 0, s3Cd: 0, cunZhi: 0, senren: 0, atkBuff: 0, shield: 0, cleansedThisTurn: false
+      s1UsedThisTurn: false, s1Cd: 0, s2Cd: 0, s3Cd: 0, cunZhi: 0, senren: 0, atkBuff: 0, shield: 0, frogPower: false, cleansedThisTurn: false
     };
   });
 }
@@ -4093,7 +4134,7 @@ function startBattle(stageId) {
   battle = {
     mode: 'story', stage, waveIdx: 0, turn: 1, stench: 0,
     allies: buildBattleAllies(),
-    enemies: stage.waves[0].map(e => ({ ...e, maxHp: e.hp, cdNow: e.cd, stun: 0, actedThisTurn: false })),
+    enemies: stage.waves[0].map(e => ({ ...e, maxHp: e.hp, cdNow: e.cd, stun: 0, brainwash: 0, brainwashTurns: 0, actedThisTurn: false })),
     focusedAllyIdx: null, targetEnemyIdx: 0, logs: [`⚔️ 進入主線關卡 ${stage.name}！`]
   };
   renderMain();
@@ -4131,7 +4172,7 @@ function startDungeonBattle(dungeonId, level) {
   battle = {
     mode: 'dungeon', dungeonId, dungeonLv: lv, stage, waveIdx: 0, turn: 1, stench: 0,
     allies: buildBattleAllies(),
-    enemies: stage.waves[0].map(e => ({ ...e, maxHp: e.hp, cdNow: e.cd, stun: 0, actedThisTurn: false })),
+    enemies: stage.waves[0].map(e => ({ ...e, maxHp: e.hp, cdNow: e.cd, stun: 0, brainwash: 0, brainwashTurns: 0, actedThisTurn: false })),
     focusedAllyIdx: null, targetEnemyIdx: 0, logs: [`🌀 踏入「${stage.name}」！通關可獲得大量 ${d.itemKey}！`]
   };
   renderMain();
@@ -4160,7 +4201,7 @@ function startEndlessBattle(floor = 1, accumRewards = null) {
   battle = {
     mode: 'endless', floor: fl, endlessAccum: accum, stage, waveIdx: 0, turn: 1, stench: 0,
     allies: buildBattleAllies(),
-    enemies: enemies.map(e => ({ ...e, maxHp: e.hp, cdNow: e.cd, stun: 0, actedThisTurn: false })),
+    enemies: enemies.map(e => ({ ...e, maxHp: e.hp, cdNow: e.cd, stun: 0, brainwash: 0, brainwashTurns: 0, actedThisTurn: false })),
     focusedAllyIdx: null, targetEnemyIdx: 0, logs: [`🔥 踏入「${stage.name}」！目前累積通關 ${accum.floorsCleared} 層。`]
   };
   renderMain();
@@ -4169,8 +4210,12 @@ function startEndlessBattle(floor = 1, accumRewards = null) {
 
 function addBattleStench(delta) {
   if (!battle || delta <= 0) return;
+  let actualDelta = delta;
+  if (battle.allies.some(a => a.hp > 0 && a.name === '黃有為' && a.constellation >= 4)) {
+    actualDelta *= 0.5;
+  }
   const prev = battle.stench;
-  battle.stench = Math.min(10, +(battle.stench + delta).toFixed(2));
+  battle.stench = Math.min(10, +(battle.stench + actualDelta).toFixed(2));
   if (battle.stench > prev) {
     battle.allies.forEach(a => {
       if (a.hp > 0 && a.name === '黃建國') {
@@ -4189,14 +4234,20 @@ function addBattleStench(delta) {
   }
 }
 
-function calcExactDamage(ally, target, atkRatio, hpRatio = 0, skillDmgAdd = 0, isAoe = false, opts = null) {
+function applyBrainwash(enemy, stacks, turns = 2) {
+  if (!enemy || enemy.hp <= 0 || stacks <= 0) return;
+  enemy.brainwash = Math.min(5, (enemy.brainwash || 0) + stacks);
+  enemy.brainwashTurns = Math.max(enemy.brainwashTurns || 0, turns);
+}
+
+function calcExactDamage(ally, target, atkRatio, hpRatio = 0, skillDmgAdd = 0, isAoe = false, opts = null, defRatio = 0) {
   const stenchMult = (battle.stench >= 5 && !ally.stenchImmune) ? 0.5 : 1.0;
   let atkBuffPct = ally.atkBuff > 0 ? 0.20 : 0;
   if (battle.allies.some(x => x.hp > 0 && x.name === '泳裝黃絲芭蔻')) atkBuffPct += 0.15;
 
   const effAtk = ally.atk * (1 + atkBuffPct) * stenchMult;
   const effHp = ally.maxHp * stenchMult;
-  const baseDmg = effAtk * atkRatio + effHp * hpRatio;
+  const baseDmg = effAtk * atkRatio + effHp * hpRatio + ally.def * defRatio;
 
   let dmgZone = 1 + skillDmgAdd;
   let defPen = 0;
@@ -4214,7 +4265,8 @@ function calcExactDamage(ally, target, atkRatio, hpRatio = 0, skillDmgAdd = 0, i
   }
 
   const vulnZone = Math.max(0.1, 1 + (target.stun > 0 ? 0.05 : 0));
-  const effDef = Math.max(0, target.def * (1 - Math.min(1, defPen)));
+  const bwDefMult = (target.brainwash || 0) > 0 ? Math.max(0.5, 1 - target.brainwash * 0.10) : 1.0;
+  const effDef = Math.max(0, target.def * bwDefMult * (1 - Math.min(1, defPen)));
   const defZone = 1000 / (1000 + effDef);
   const isCrit = Math.random() < Math.min(1, ally.crit / 100);
   const critZone = isCrit ? (ally.critDmg / 100) : 1.0;
@@ -4249,10 +4301,11 @@ function useHeroSkill(skNum) {
   let target = battle.enemies[battle.targetEnemyIdx];
   if (!target || target.hp <= 0) { battle.targetEnemyIdx = battle.enemies.findIndex(e => e.hp > 0); target = battle.enemies[battle.targetEnemyIdx]; }
   if (!ally || ally.hp <= 0 || !target) return;
+  const t = HERO_TEMPLATES[ally.name];
   if (skNum === 1 && ally.s1UsedThisTurn) return;
+  if (skNum === 2 && (!t.s2.active || ally.s2Cd > 0)) return;
   if (skNum === 3 && ally.s3Cd > 0) return;
 
-  const t = HERO_TEMPLATES[ally.name];
   const skillCtx = { usedSenren: false };
 
   if (skNum === 1) {
@@ -4271,15 +4324,59 @@ function useHeroSkill(skNum) {
       }
       const thresh = ally.skillLv.s1 >= 3 ? 0.65 : 0.50;
       if (target.hp > 0 && target.hp / target.maxHp < thresh) triggerLoliJustice(ally, skillCtx);
+    } else if (ally.name === '黃有為') {
+      const atkRatio = ally.skillLv.s1 >= 2 ? 1.28 : 0.88;
+      const r = calcExactDamage(ally, target, atkRatio, 0, 0, false, skillCtx, 0.20);
+      const bwChance = Math.min(1, 0.70 + Math.max(0, ally.skillLv.s1 - 2) * 0.10);
+      let bwMsg = '';
+      if (target.hp > 0 && Math.random() < bwChance) {
+        applyBrainwash(target, 1, 2);
+        bwMsg = `，附加「洗腦×${target.brainwash}」(2T)`;
+      }
+      battle.logs.push(`🐸 黃有為「奶龍語」對 ${target.name} 造成 ${r.dmg}${r.isCrit ? '💥' : ''} 傷害${bwMsg}！`);
     } else {
       const r = calcExactDamage(ally, target, 1.0, 0, (ally.skillLv.s1 - 1) * 0.10, false, skillCtx);
       battle.logs.push(`${t.avatar} ${ally.name} ${t.s1.name} 對 ${target.name} 造成 ${r.dmg}${r.isCrit ? '💥' : ''} 傷害`);
       if (ally.name === '泳裝黃絲芭蔻' && Math.random() < 0.5) { battle.stench = Math.max(0, battle.stench - 1); battle.logs.push('💧 水槍連射洗去 1 點惡臭值！'); }
       if (ally.name === '黃絲芭蔻' && Math.random() < 0.3) { battle.stench = Math.max(0, battle.stench - 0.5); }
     }
+  } else if (skNum === 2) {
+    if (ally.name === '黃有為') {
+      const cd = (t.s2.cd || 4) - (ally.skillLv.s2 >= 5 ? 1 : 0);
+      ally.s2Cd = Math.max(1, cd);
+      const healMult = ally.skillLv.s2 >= 2 ? 1.87 : 1.20;
+      const healAmt = Math.round(getEffectiveMaxHp(ally) * healMult);
+      const deadAllies = battle.allies.filter(a => a.hp <= 0);
+      let revived = null;
+      if (deadAllies.length > 0) {
+        revived = deadAllies[Math.floor(Math.random() * deadAllies.length)];
+        revived.hp = Math.min(getEffectiveMaxHp(revived), Math.max(1, healAmt));
+      }
+      battle.allies.forEach(a => {
+        if (a.hp > 0 && a !== revived) {
+          a.hp = Math.min(getEffectiveMaxHp(a), a.hp + healAmt);
+        }
+      });
+      battle.logs.push(`🐸 黃有為施放「上吧，奶蛙們！」：回復全體 ${healAmt.toLocaleString()} HP${revived ? `，並成功復活【${revived.name}】` : ''}！`);
+      const cdRedChance = ally.skillLv.s2 >= 4 ? 0.70 : ally.skillLv.s2 >= 3 ? 0.50 : 0.40;
+      if (ally.s3Cd > 0 && Math.random() < cdRedChance) {
+        ally.s3Cd = Math.max(0, ally.s3Cd - 1);
+        battle.logs.push(`✨ 奶蛙呼應！黃有為 S3 冷卻減少 1 回合（剩餘 ${ally.s3Cd}T）！`);
+      }
+      if (ally.constellation >= 2) {
+        battle.allies.forEach(a => { if (a.hp > 0) a.frogPower = true; });
+        battle.logs.push(`🐸 黃有為二命：賦予全體「奶蛙之力」（受傷害 -10%，受擊解除）！`);
+        if (revived) {
+          battle.enemies.forEach(e => { if (e.hp > 0) e.cdNow += 3; });
+          battle.allies.forEach(a => { if (a.hp > 0) a.atkBuff = Math.max(a.atkBuff, 2); });
+          battle.logs.push(`🔥 黃有為二命復活連動：敵方行動倒數 +3，全體攻擊力提升 2 回合！`);
+        }
+      }
+    }
   } else if (skNum === 3) {
     let cd = t.s3.cd || 4;
     if (ally.name === '黃建國' && ally.skillLv.s3 >= 2) cd -= 1;
+    if (ally.name === '黃有為' && ally.constellation >= 3) cd -= 1;
     ally.s3Cd = Math.max(1, cd);
     if (ally.name === '黃建國') {
       const addDmg = (ally.skillLv.s3 >= 2 ? 0.15 : 0) + (ally.constellation >= 1 ? 1.0 : 0);
@@ -4295,6 +4392,28 @@ function useHeroSkill(skNum) {
         battle.logs.push(`✨ 【寸止】生效：追加施放「蘿莉即是正義！」`);
         triggerLoliJustice(ally, skillCtx);
       }
+    } else if (ally.name === '黃有為') {
+      const atkRatio = ally.skillLv.s3 >= 2 ? 1.31 : 1.00;
+      const hpRatio = ally.skillLv.s3 >= 3 ? 0.30 : 0;
+      let totalS3Dmg = 0;
+      battle.enemies.forEach(e => {
+        if (e.hp > 0) {
+          const hadBw = (e.brainwash || 0) > 0;
+          const r = calcExactDamage(ally, e, atkRatio, hpRatio, hadBw ? 1.0 : 0, true, skillCtx, 0.20);
+          totalS3Dmg += r.dmg;
+          if (e.hp > 0) applyBrainwash(e, 5, 2);
+          battle.logs.push(`🐸 黃有為「奶蛙大笑」對 ${e.name} 造成 ${r.dmg}${r.isCrit ? '💥' : ''} 傷害${hadBw ? '（洗腦增傷+100%！）' : ''}，附加「洗腦×5」(2T)！`);
+        }
+      });
+      if (ally.skillLv.s3 >= 4) {
+        battle.stench = Math.max(0, +(battle.stench - 1).toFixed(2));
+        battle.logs.push(`✨ 奶蛙大笑 (+3)：惡臭值 -1！`);
+      }
+      if (ally.constellation >= 3 && totalS3Dmg > 0) {
+        const vamp = Math.round(totalS3Dmg * 0.30);
+        ally.hp = Math.min(getEffectiveMaxHp(ally), ally.hp + vamp);
+        battle.logs.push(`💚 黃有為三命吸血：回復自身 ${vamp.toLocaleString()} HP（總傷害 30%）！`);
+      }
     } else if (ally.name === '黃絲芭蔻' || ally.name === '泳裝黃絲芭蔻') {
       const healPct = ally.name === '泳裝黃絲芭蔻' ? 0.3 : 0.25;
       battle.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(getEffectiveMaxHp(a), a.hp + Math.round(getEffectiveMaxHp(a) * healPct)); });
@@ -4305,6 +4424,13 @@ function useHeroSkill(skNum) {
       battle.enemies.forEach(e => { if (e.hp > 0) { const r = calcExactDamage(ally, e, 1.45, 0, 0, true, skillCtx); if (Math.random() < 0.4) e.stun = 1; battle.logs.push(`${t.avatar} ${ally.name} ${t.s3.name} 對 ${e.name} 造成 ${r.dmg} 傷害`); } });
       if (ally.name === '阿強') battle.allies.forEach(a => { if (a.hp > 0) a.shield = 2; });
     }
+  }
+
+  // 黃有為一命：自身施展技能時，敵方行動次數+1，惡臭值-1
+  if (ally.name === '黃有為' && ally.constellation >= 1) {
+    battle.enemies.forEach(e => { if (e.hp > 0) e.cdNow += 1; });
+    battle.stench = Math.max(0, +(battle.stench - 1).toFixed(2));
+    battle.logs.push(`🐸 黃有為一命生效：敵方全體行動倒數 +1，惡臭值 -1！`);
   }
 
   // Consume at most 1 stack of 千恋*万花 per skill cast (instead of per hit/enemy)
@@ -4328,7 +4454,7 @@ function useHeroSkill(skNum) {
   if (battle.enemies.every(e => e.hp <= 0)) {
     if (battle.waveIdx + 1 < battle.stage.waves.length) {
       battle.waveIdx += 1;
-      battle.enemies = battle.stage.waves[battle.waveIdx].map(e => ({ ...e, maxHp: e.hp, cdNow: e.cd, stun: 0, actedThisTurn: false }));
+      battle.enemies = battle.stage.waves[battle.waveIdx].map(e => ({ ...e, maxHp: e.hp, cdNow: e.cd, stun: 0, brainwash: 0, brainwashTurns: 0, actedThisTurn: false }));
       battle.targetEnemyIdx = 0; battle.logs.push(`🌊 進入第 ${battle.waveIdx + 1} 波！（惡臭值延續）`);
       renderMain(); return;
     } else { finishBattle(true); return; }
@@ -4352,16 +4478,32 @@ function performEnemyAttack(enemy) {
   // Apply stench first so 黃建國's 寸止 activates & stacks 千恋*万花 reliably on hit!
   addBattleStench(stenchGain);
 
+  const bwAtkMult = (enemy.brainwash || 0) > 0 ? Math.max(0.5, 1 - enemy.brainwash * 0.10) : 1.0;
+  const frogProtector = battle.allies.find(a => a.hp > 0 && a.weapon && a.weapon.name === '奶蛙套裝');
+
   let totalDmg = 0;
   targets.forEach(t => {
+    if (t.hp <= 0) return;
     let red = 0;
     if (t.cunZhi > 0) red += (t.skillLv.s2 >= 3 ? 0.2 : 0.1);
     if (t.shield > 0) red += 0.3;
+    if (t.frogPower) { red += 0.10; t.frogPower = false; }
     if (t.weapon && t.weapon.name === '強者的硬挺盾牌') red += 0.05 + (t.weapon.breakthrough || 0) * 0.03;
     const defZone = 1000 / (1000 + t.def);
-    const dmg = Math.max(1, Math.round(enemy.atk * Math.max(0.1, 1 - red) * defZone * 1.14514));
-    t.hp -= dmg;
+    const dmg = Math.max(1, Math.round(enemy.atk * bwAtkMult * Math.max(0.1, 1 - red) * defZone * 1.14514));
     totalDmg += dmg;
+
+    if (frogProtector && frogProtector.hp > 0 && frogProtector !== t) {
+      const sharePct = [0.10, 0.15, 0.20, 0.25, 0.30, 0.35][frogProtector.weapon.breakthrough || 0];
+      const shareDmg = Math.round(dmg * sharePct);
+      const targetDmg = Math.max(1, dmg - shareDmg);
+      t.hp -= targetDmg;
+      frogProtector.hp -= shareDmg;
+      battle.logs.push(`🐸 奶蛙套裝觸發：${frogProtector.name} 替 ${t.name} 承傷 ${shareDmg}（${Math.round(sharePct * 100)}%）！`);
+    } else {
+      t.hp -= dmg;
+    }
+
     if (t.name === '黃建國' && t.cunZhi > 0) {
       const maxStack = t.constellation >= 3 ? 20 : 5;
       t.senren = Math.min(maxStack, (t.senren || 0) + 1);
@@ -4399,6 +4541,7 @@ function endPlayerTurn() {
   battle.allies.forEach(a => {
     a.s1UsedThisTurn = false;
     a.s1Cd = 0;
+    if (a.s2Cd > 0) a.s2Cd -= 1;
     if (a.s3Cd > 0) a.s3Cd -= 1;
     if (a.cunZhi > 0) a.cunZhi -= 1;
     if (a.atkBuff > 0) a.atkBuff -= 1;
@@ -4409,6 +4552,7 @@ function endPlayerTurn() {
       const chance = [0.12, 0.15, 0.18, 0.21, 0.24, 0.24][bt];
       if (Math.random() < chance) {
         const dec = bt >= 5 ? 2 : 1;
+        a.s2Cd = Math.max(0, (a.s2Cd || 0) - dec);
         a.s3Cd = Math.max(0, a.s3Cd - dec);
         battle.logs.push(`📜 羅布勒斯大學錄取憑證觸發：${a.name} 技能冷卻 -${dec} 回合！`);
       }
@@ -4422,7 +4566,23 @@ function endPlayerTurn() {
       battle.allies.forEach(al => { if (al.hp > 0) al.hp = Math.min(getEffectiveMaxHp(al), al.hp + Math.round(getEffectiveMaxHp(al) * 0.06)); });
     }
   });
-  battle.enemies.forEach(e => { if (e.stun > 0) e.stun -= 1; e.actedThisTurn = false; e.cdNow = e.cd; });
+  battle.enemies.forEach(e => {
+    if (e.stun > 0) e.stun -= 1;
+    if (e.brainwashTurns > 0) {
+      e.brainwashTurns -= 1;
+      if (e.brainwashTurns <= 0) e.brainwash = 0;
+    }
+    e.actedThisTurn = false;
+    e.cdNow = e.cd;
+  });
+  // 黃有為 S2 冷卻中附加敵方全體洗腦
+  battle.allies.forEach(a => {
+    if (a.hp > 0 && a.name === '黃有為' && a.s2Cd > 0) {
+      const bwStacks = a.skillLv.s2 >= 6 ? 2 : 1;
+      battle.enemies.forEach(e => { if (e.hp > 0) applyBrainwash(e, bwStacks, 2); });
+      battle.logs.push(`🐸 黃有為「上吧，奶蛙們！」冷卻中：附加敵方全體「洗腦${bwStacks}」（2回合）！`);
+    }
+  });
   renderMain();
 }
 
@@ -4518,6 +4678,7 @@ function pickEndlessAutoAction(strategy) {
   const aliveAllies = battle.allies.map((a, idx) => ({ a, idx })).filter(x => x.a.hp > 0);
   if (aliveAllies.length === 0) return null;
 
+  const hasDeadAlly = battle.allies.some(a => a.hp <= 0);
   const minHpRatio = Math.min(...aliveAllies.map(x => x.a.hp / Math.max(1, getEffectiveMaxHp(x.a))));
   const stench = battle.stench || 0;
   const needHealUrgent = strategy === 'safe'
@@ -4526,16 +4687,26 @@ function pickEndlessAutoAction(strategy) {
     ? (minHpRatio < 0.45 || stench >= 6.5)
     : (minHpRatio < 0.62 || stench >= 4.5);
 
-  // 1. Urgent heal / stench cleanse S3
+  // 0. Revive dead ally with 黃有為 S2 immediately
+  if (hasDeadAlly) {
+    const reviver = aliveAllies.find(x => x.a.name === '黃有為' && x.a.s2Cd <= 0);
+    if (reviver) return { idx: reviver.idx, sk: 2 };
+  }
+
+  // 1. Urgent heal / stench cleanse (黃有為 S2 or 黃絲芭蔻/泳裝 S3)
   if (needHealUrgent) {
+    const frogHealer = aliveAllies.find(x => x.a.name === '黃有為' && x.a.s2Cd <= 0 && minHpRatio < (strategy === 'safe' ? 0.78 : 0.62));
+    if (frogHealer) return { idx: frogHealer.idx, sk: 2 };
     const healer = aliveAllies.find(x => (x.a.name === '泳裝黃絲芭蔻' || x.a.name === '黃絲芭蔻') && x.a.s3Cd <= 0);
     if (healer) return { idx: healer.idx, sk: 3 };
   }
 
-  // 2. Safe strategy: prioritize 阿強 team shield S3
+  // 2. Safe strategy: prioritize 阿強 team shield S3 or 黃有為 S2 (二命奶蛙之力)
   if (strategy === 'safe') {
     const tank = aliveAllies.find(x => x.a.name === '阿強' && x.a.s3Cd <= 0 && aliveAllies.some(y => y.a.shield <= 0));
     if (tank) return { idx: tank.idx, sk: 3 };
+    const frogShield = aliveAllies.find(x => x.a.name === '黃有為' && x.a.constellation >= 2 && x.a.s2Cd <= 0 && aliveAllies.some(y => !y.a.frogPower));
+    if (frogShield) return { idx: frogShield.idx, sk: 2 };
   }
 
   // 3. Offensive / Utility S3 (hold pure-healer 黃絲芭蔻 S3 unless heal/cleanse needed)
@@ -4779,8 +4950,8 @@ function openBattlePauseModal() {
     : `const id='${battle.stage.id}'; closeModal(); startBattle(id);`;
   showModal('⏸ 戰鬥暫停 — 狀態檢視', `
     <div style="margin-bottom:12px;"><b>關卡：</b>${battle.stage.name} ｜ <b>回合：</b>${battle.turn}/30 ｜ <b>惡臭值：</b>${battle.stench.toFixed(1)}/10</div>
-    <div class="card-box" style="margin-bottom:12px;"><b>我方狀態</b>${battle.allies.map(a => `<div class="muted" style="font-size:0.8rem; margin-top:3px;">• ${a.name}：HP ${Math.max(0,Math.round(a.hp))}/${getEffectiveMaxHp(a)} ${a.stenchImmune?'[惡臭免疫]':''} ${a.cunZhi>0?`[寸止 ${a.cunZhi}T]`:''} ${a.senren>0?`[千恋*万花×${a.senren}]`:''}</div>`).join('')}</div>
-    <div class="card-box" style="margin-bottom:14px;"><b>敵方狀態</b>${battle.enemies.map(e => `<div class="muted" style="font-size:0.8rem; margin-top:3px;">• ${e.name}：HP ${Math.max(0,Math.round(e.hp))}/${e.maxHp} ${e.stun>0?`[暈眩 ${e.stun}T]`:''}</div>`).join('')}</div>
+    <div class="card-box" style="margin-bottom:12px;"><b>我方狀態</b>${battle.allies.map(a => `<div class="muted" style="font-size:0.8rem; margin-top:3px;">• ${a.name}：HP ${Math.max(0,Math.round(a.hp))}/${getEffectiveMaxHp(a)} ${a.stenchImmune?'[惡臭免疫]':''} ${a.cunZhi>0?`[寸止 ${a.cunZhi}T]`:''} ${a.senren>0?`[千恋*万花×${a.senren}]`:''} ${a.frogPower?'[奶蛙之力 -10%]':''}</div>`).join('')}</div>
+    <div class="card-box" style="margin-bottom:14px;"><b>敵方狀態</b>${battle.enemies.map(e => `<div class="muted" style="font-size:0.8rem; margin-top:3px;">• ${e.name}：HP ${Math.max(0,Math.round(e.hp))}/${e.maxHp} ${e.stun>0?`[暈眩 ${e.stun}T]`:''} ${(e.brainwash||0)>0?`[洗腦×${e.brainwash} ${e.brainwashTurns}T]`:''}</div>`).join('')}</div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;"><button class="primary" onclick="closeModal(); scheduleEndlessAuto();">繼續戰鬥</button><button onclick="${retryAct}">🔄 重新戰鬥</button><button class="danger" onclick="stopEndlessAutoTimers(); battle=null; closeModal(); renderMain();">退出戰鬥</button></div>
   `);
 }
